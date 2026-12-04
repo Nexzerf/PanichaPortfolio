@@ -15,6 +15,10 @@ export const dictionary = {
   "hero.contact": { th: "ติดต่อฉัน", en: "Contact Me" },
   "hero.scroll": { th: "เลื่อนลง", en: "Scroll" },
   "hero.greeting": { th: "สวัสดี ฉันชื่อ", en: "Hi, I’m" },
+  "hero.tagline": {
+    th: "จักรวาลเล็กๆ ที่รวบรวมผลงาน ความคิด และเรื่องราวของฉัน",
+    en: "A little universe of my work, ideas and stories.",
+  },
 
   "section.selectedWork": { th: "ผลงานคัดสรร", en: "Selected Work" },
   "section.selectedWork.kicker": { th: "Featured", en: "Featured" },

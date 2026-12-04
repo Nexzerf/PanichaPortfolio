@@ -8,20 +8,24 @@ import { useIntroReady } from "./IntroLoader";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function Hero({
-  greeting,
-  name,
+  brand,
+  tagline,
   title,
   subtitle,
   location,
   labels,
 }: {
-  greeting: string;
-  name: string;
+  /** Big wordmark, e.g. "Panicha Space": the last word is set in the italic serif. */
+  brand: string;
+  tagline: string;
   title: string;
   subtitle: string;
   location: string;
   labels: { viewWork: string; contact: string; scroll: string };
 }) {
+  const cut = brand.lastIndexOf(" ");
+  const brandHead = cut > 0 ? brand.slice(0, cut) : brand;
+  const brandTail = cut > 0 ? brand.slice(cut + 1) : "";
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   // Start the entrance only once the intro curtain has lifted.
@@ -58,27 +62,37 @@ export function Hero({
               {location}
             </m.p>
           )}
-          <h1 id="hero-title" className="font-display text-display font-light tracking-tight">
-            <RevealText as="span" immediate play={ready} text={greeting} className="block text-ink/75" delay={0.15} />
-            <RevealText as="span" immediate play={ready} text={name} className="block font-medium text-ink" delay={0.3} />
+          <h1 id="hero-title" lang="en" aria-label={brand} className="font-display text-display font-medium tracking-tight">
+            <RevealText as="span" immediate play={ready} text={brandHead} className="block text-ink" delay={0.15} />
+            {brandTail && (
+              <RevealText
+                as="span"
+                immediate
+                play={ready}
+                text={brandTail}
+                className="block font-serif font-normal italic text-accent drop-shadow-[0_0_28px_var(--accent)]"
+                delay={0.3}
+              />
+            )}
           </h1>
-          {title && (
+          {tagline && (
             <m.p
               className="mt-7 max-w-2xl font-serif text-[clamp(1.5rem,3vw,2.4rem)] italic leading-[1.15] text-ink/90"
               initial={{ opacity: 0, y: 20 }}
               animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ duration: 0.9, ease: EASE, delay: 0.55 }}
             >
-              {title}
+              {tagline}
             </m.p>
           )}
-          {subtitle && (
+          {(title || subtitle) && (
             <m.p
               className="mt-5 max-w-lg text-[1.05rem] leading-relaxed text-ink-2"
               initial={{ opacity: 0, y: 20 }}
               animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ duration: 0.9, ease: EASE, delay: 0.65 }}
             >
+              {title && <span className="block text-ink">{title}</span>}
               {subtitle}
             </m.p>
           )}

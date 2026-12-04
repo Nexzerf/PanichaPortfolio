@@ -36,7 +36,6 @@ export default async function HomePage() {
       getSocialLinks(),
     ]);
 
-  const name = pick(profile, "full_name", lang) || settings.site_name;
   const featured = projects.filter((p) => p.featured);
   const selected = featured.length ? featured : projects.slice(0, 3);
   const work = experiences.filter((e) => e.kind === "work");
@@ -45,8 +44,8 @@ export default async function HomePage() {
   return (
     <>
       <Hero
-        greeting={pick(profile, "hero_title", lang) || t("hero.greeting")}
-        name={name}
+        brand="Panicha Space"
+        tagline={t("hero.tagline")}
         title={pick(profile, "job_title", lang)}
         subtitle={pick(profile, "hero_subtitle", lang)}
         location={pick(profile, "location", lang)}
