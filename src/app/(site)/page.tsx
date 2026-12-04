@@ -3,8 +3,7 @@ import { Hero } from "@/components/site/Hero";
 import { FeaturedWork } from "@/components/site/FeaturedWork";
 import { AwardList, SectionHeader, SkillGroups, Timeline } from "@/components/site/Sections";
 import { ContactSection } from "@/components/site/ContactSection";
-import { Media } from "@/components/site/Media";
-import { ImageReveal, Reveal } from "@/components/motion/Reveal";
+import { Reveal } from "@/components/motion/Reveal";
 import { WorkExplorer } from "@/components/site/WorkExplorer";
 import {
   getAwards,
@@ -50,7 +49,6 @@ export default async function HomePage() {
         name={name}
         title={pick(profile, "job_title", lang)}
         subtitle={pick(profile, "hero_subtitle", lang)}
-        photo={profile?.photo_url ?? null}
         location={pick(profile, "location", lang)}
         labels={{ viewWork: t("hero.viewWork"), contact: t("hero.contact"), scroll: t("hero.scroll") }}
       />
@@ -76,15 +74,10 @@ export default async function HomePage() {
       <section id="about" aria-label={t("section.about")} className="section-y">
         <div className="container-x">
           <SectionHeader index="02" kicker={t("nav.about")} title={t("section.about")} />
-          <div className="grid gap-16 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <ImageReveal className="aspect-[4/5] w-full max-w-md rounded-[24px] border border-line" parallax={30}>
-                <Media src={profile?.photo_url} alt={name} label={name.charAt(0)} sizes="(min-width: 1024px) 40vw, 100vw" />
-              </ImageReveal>
-            </div>
-            <div className="flex flex-col gap-14 lg:col-span-7">
+          <div>
+            <div className="flex flex-col gap-14">
               <Reveal>
-                <p className="font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-light leading-snug">
+                <p className="max-w-4xl font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-light leading-snug">
                   {pick(profile, "short_bio", lang)}
                 </p>
                 <Link href="/about" className="mt-8 inline-flex items-center gap-3 font-display text-sm">

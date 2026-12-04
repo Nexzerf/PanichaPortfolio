@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
-import { Media } from "./Media";
 import { RevealText } from "../motion/Reveal";
 import { useIntroReady } from "./IntroLoader";
 
@@ -13,7 +12,6 @@ export function Hero({
   name,
   title,
   subtitle,
-  photo,
   location,
   labels,
 }: {
@@ -21,7 +19,6 @@ export function Hero({
   name: string;
   title: string;
   subtitle: string;
-  photo: string | null;
   location: string;
   labels: { viewWork: string; contact: string; scroll: string };
 }) {
@@ -47,7 +44,7 @@ export function Hero({
       {/* Content: takes the space above the horizon */}
       <m.div
         style={{ y: textY }}
-        className="container-x relative z-10 grid flex-1 items-center gap-12 pb-10 pt-32 sm:pt-36 lg:grid-cols-[1.4fr_1fr] lg:pb-14"
+        className="container-x relative z-10 grid flex-1 items-center gap-12 pb-10 pt-32 sm:pt-36 lg:pb-14"
       >
         <div>
           {location && (
@@ -106,22 +103,6 @@ export function Hero({
             </Link>
           </m.div>
         </div>
-
-        <m.div
-          className="relative mx-auto hidden aspect-[4/5] w-full max-w-sm lg:block"
-          initial={{ opacity: 0, scale: 0.94, y: 30 }}
-          animate={ready ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.94, y: 30 }}
-          transition={{ duration: 1.4, ease: EASE, delay: 0.4 }}
-        >
-          <div
-            aria-hidden
-            className="absolute -inset-10 rounded-full opacity-70 blur-3xl"
-            style={{ background: "radial-gradient(closest-side, var(--accent-soft), transparent)" }}
-          />
-          <div className="relative h-full overflow-hidden rounded-[28px] border border-line shadow-[var(--shadow-glow)]">
-            <Media src={photo} alt={name} label={name.charAt(0)} sizes="(min-width: 1024px) 384px, 0px" preload />
-          </div>
-        </m.div>
       </m.div>
 
       {/* Horizon: its own band under the content, so the glowing arc never crosses the text */}

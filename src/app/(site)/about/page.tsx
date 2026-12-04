@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Media } from "@/components/site/Media";
-import { ImageReveal, Reveal, RevealText } from "@/components/motion/Reveal";
+import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { AwardList, SectionHeader, SkillGroups, Timeline } from "@/components/site/Sections";
 import { getAwards, getCertificates, getExperiences, getProfile, getSiteSettings, getSkills } from "@/lib/data";
 import { CertificateGallery } from "@/components/site/CertificateGallery";
@@ -42,7 +41,7 @@ export default async function AboutPage() {
       <section className="relative overflow-hidden pb-20 pt-40 md:pt-52">
         <span aria-hidden className="stars opacity-70" />
         <div className="container-x relative grid gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-9">
             <Reveal className="kicker mb-6 flex items-center gap-3">
               <span className="inline-block h-px w-10 bg-accent" aria-hidden />
               {pick(profile, "job_title", lang)}
@@ -80,11 +79,6 @@ export default async function AboutPage() {
                 </a>
               </Reveal>
             )}
-          </div>
-          <div className="lg:col-span-5">
-            <ImageReveal className="aspect-[4/5] w-full rounded-[24px] border border-line" parallax={30}>
-              <Media src={profile?.photo_url} alt={name} label={name.charAt(0)} sizes="(min-width: 1024px) 40vw, 100vw" preload />
-            </ImageReveal>
           </div>
         </div>
       </section>
