@@ -55,7 +55,7 @@ export function RevealText({
   return (
     <Tag className={className} aria-label={text}>
       {words.map((w, i) => (
-        <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+        <span key={i} aria-hidden className="-mx-[0.15em] inline-block overflow-hidden px-[0.15em] pb-[0.08em] align-bottom">
           <m.span
             className="inline-block will-change-transform"
             initial={hidden}
