@@ -15,7 +15,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     getSocialLinks(),
   ]);
   const name = pick(profile, "full_name", lang) || settings.site_name;
-  const brand = pick(profile, "nickname", lang) || settings.site_name;
+  const brand = settings.site_name;
 
   return (
     <MotionProvider>
@@ -35,6 +35,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           {children}
         </main>
         <Footer
+          brand={brand}
           name={name}
           note={pick(settings, "footer_note", lang)}
           socials={socials}

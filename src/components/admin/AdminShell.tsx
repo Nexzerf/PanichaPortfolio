@@ -32,7 +32,7 @@ export function AdminShell({ email, unread, children }: { email: string; unread:
         <div className="flex h-full flex-col">
           <Link href="/admin" className="mb-8 flex items-center gap-2 font-display text-sm">
             <Logo size={28} />
-            Portfolio Admin
+            Panicha Space Admin
           </Link>
           <nav aria-label="Admin">
             <ul className="flex flex-col gap-1">
@@ -83,7 +83,7 @@ export function AdminShell({ email, unread, children }: { email: string; unread:
           >
             Menu
           </button>
-          <span className="flex items-center gap-2 font-display text-sm"><Logo size={22} />Portfolio Admin</span>
+          <span className="flex items-center gap-2 font-display text-sm"><Logo size={22} />Panicha Space Admin</span>
         </div>
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-12">
           {children}

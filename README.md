@@ -1,4 +1,4 @@
-# Panicha Portfolio
+# Panicha Space
 
 A content-driven personal portfolio with a private CMS in the same app.
 

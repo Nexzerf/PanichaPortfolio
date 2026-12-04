@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getProfile, getSiteSettings } from "@/lib/data";
 
-export const alt = "Portfolio";
+export const alt = "Panicha Space";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 3600;

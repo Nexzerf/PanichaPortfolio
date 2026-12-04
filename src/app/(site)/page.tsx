@@ -44,7 +44,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero
-        brand="Panicha Space"
+        brand={settings.site_name}
         tagline={t("hero.tagline")}
         title={pick(profile, "job_title", lang)}
         subtitle={pick(profile, "hero_subtitle", lang)}

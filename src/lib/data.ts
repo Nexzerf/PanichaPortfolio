@@ -22,7 +22,7 @@ import type {
  */
 
 const DEFAULT_SETTINGS: SiteSettings = {
-  site_name: "Panicha Portfolio",
+  site_name: "Panicha Space",
   accent_color: "#3b6bff",
   default_lang: "th",
   seo_title_th: null, seo_title_en: null,

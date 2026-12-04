@@ -1,8 +1,8 @@
--- Starter content for Panicha Portfolio. Everything here is editable (or deletable) from /admin.
+-- Starter content for Panicha Space. Everything here is editable (or deletable) from /admin.
 -- Safe to run once on a fresh database after 0001_init.sql.
 
 update portfolio.site_settings set
-  site_name = 'Panicha Portfolio',
+  site_name = 'Panicha Space',
   seo_title_th = 'Panicha — Designer, Developer & Creative Technologist',
   seo_title_en = 'Panicha — Designer, Developer & Creative Technologist',
   seo_description_th = 'รวมผลงานด้านการออกแบบ พัฒนาเว็บไซต์ และเทคโนโลยีเชิงสร้างสรรค์ของ Panicha',

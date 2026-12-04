@@ -70,7 +70,7 @@ async function notifyOwner(msg: { name: string; email: string; message: string }
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>",
+      from: process.env.CONTACT_FROM_EMAIL || "Panicha Space <onboarding@resend.dev>",
       to: [to],
       reply_to: msg.email,
       subject: `New message from ${msg.name}`,

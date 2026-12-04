@@ -4,12 +4,16 @@ import { Logo } from "../Logo";
 import type { Lang, SocialLink } from "@/lib/types";
 
 export function Footer({
+  brand,
   name,
   note,
   socials,
   lang,
   labels,
 }: {
+  /** Site name, shown as the wordmark. */
+  brand: string;
+  /** Owner's name, used in the copyright line. */
   name: string;
   note: string;
   socials: SocialLink[];
@@ -21,7 +25,7 @@ export function Footer({
     <footer className="relative overflow-hidden border-t border-line">
       <div className="container-x flex flex-col gap-10 py-14 md:flex-row md:items-end md:justify-between">
         <div className="space-y-3">
-          <p className="flex items-center gap-3 font-display text-2xl font-light"><Logo size={36} />{name}</p>
+          <p className="flex items-center gap-3 font-display text-2xl font-light"><Logo size={36} />{brand}</p>
           {note && <p className="max-w-sm text-sm text-ink-3">{note}</p>}
           <p className="text-xs text-ink-3">
             © {year} {name}. {labels.rights}
@@ -51,7 +55,7 @@ export function Footer({
         aria-hidden
         className="pointer-events-none select-none whitespace-nowrap text-center font-display text-[18vw] font-semibold leading-[0.8] tracking-tight text-white/[0.03]"
       >
-        {name}
+        {brand}
       </p>
     </footer>
   );
