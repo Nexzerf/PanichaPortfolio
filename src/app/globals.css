@@ -127,11 +127,12 @@ video {
   max-width: 100%;
 }
 
-/* Thai text needs a touch more leading than Latin display type.
-   Kept in the base layer so Tailwind utilities (leading-*, h-*) still win where set explicitly. */
+/* Thai text needs a touch more leading than Latin display type, but not so much that
+   paragraphs fall apart. Kept in the base layer so Tailwind utilities (leading-*, h-*)
+   still win where set explicitly. */
 @layer base {
   :lang(th) {
-    line-height: 1.75;
+    line-height: 1.6;
   }
   :lang(th) .font-display,
   .font-display:lang(th) {
@@ -167,6 +168,22 @@ video {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--ink-3);
+}
+
+/* Wide tracking suits Latin capitals but pulls Thai words apart ("เ ล ื่ อ น ล ง"):
+   Thai labels get a little air only, and a touch more size since Thai has no capitals. */
+@layer utilities {
+  /* The serif has no Thai: Thai text would fall back to a sans and get a fake slant.
+     Thai stays upright and light instead; Latin words (lang="en", e.g. "Space") keep the italic. */
+  .font-serif:lang(th) {
+    font-style: normal;
+    font-weight: 300;
+  }
+  :lang(th) .kicker,
+  .kicker:lang(th) {
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+  }
 }
 
 @utility hairline {

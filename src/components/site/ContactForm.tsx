@@ -27,7 +27,7 @@ export function ContactForm({
   const field =
     "peer w-full border-0 border-b border-line-strong bg-transparent px-0 pb-3 pt-7 text-lg text-ink outline-none transition-colors duration-300 placeholder:text-transparent focus:border-accent focus-visible:outline-none";
   const label =
-    "pointer-events-none absolute left-0 top-7 text-ink-3 transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:tracking-[0.18em] peer-focus:text-accent peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:tracking-[0.18em]";
+    "pointer-events-none absolute left-0 top-7 text-ink-3 transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:tracking-[0.04em] peer-focus:text-accent peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:tracking-[0.04em]";
 
   return (
     <form ref={formRef} action={action} className="flex flex-col gap-8" noValidate={false}>

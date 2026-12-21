@@ -73,7 +73,7 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-5">
-                  {meta && <p className="kicker !tracking-[0.14em]">{meta}</p>}
+                  {meta && <p className="kicker">{meta}</p>}
                   <h3 lang={pickLang(item, "title", lang)} className="font-display text-lg font-medium leading-snug">
                     {title}
                   </h3>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anuphan, IBM_Plex_Sans_Thai, Instrument_Serif } from "next/font/google";
+import { Instrument_Serif, Kanit, Noto_Sans_Thai } from "next/font/google";
 import { getSiteSettings } from "@/lib/data";
 import { getLang } from "@/lib/i18n/server";
 import { pick } from "@/lib/i18n/pick";
@@ -8,14 +8,16 @@ import Script from "next/script";
 import { INTRO_SEEN_SCRIPT } from "@/lib/intro";
 import "./globals.css";
 
-const display = Anuphan({
+// Headings: Kanit — compact, modern Thai with a clean geometric Latin.
+const display = Kanit({
   subsets: ["latin", "thai"],
   weight: ["300", "400", "500", "600"],
   variable: "--font-display",
   display: "swap",
 });
 
-const body = IBM_Plex_Sans_Thai({
+// Body: Noto Sans Thai — loopless, even spacing, easy to read at small sizes.
+const body = Noto_Sans_Thai({
   subsets: ["latin", "thai"],
   weight: ["300", "400", "500"],
   variable: "--font-body",
