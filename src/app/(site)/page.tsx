@@ -53,7 +53,7 @@ export default async function HomePage() {
       />
 
       {selected.length > 0 && (
-        <section id="work" aria-label={t("section.selectedWork")} className="section-y">
+        <section id="work" aria-label={t("section.selectedWork")} className="section-y overflow-hidden">
           <div className="container-x">
             <SectionHeader
               index="01"
@@ -65,8 +65,17 @@ export default async function HomePage() {
                 </Link>
               }
             />
-            <FeaturedWork projects={selected} lang={lang} viewLabel={t("work.viewProject")} />
           </div>
+          <FeaturedWork
+            projects={selected}
+            lang={lang}
+            labels={{
+              view: t("work.viewProject"),
+              prev: t("work.prev"),
+              next: t("work.next"),
+              counter: t("section.selectedWork"),
+            }}
+          />
         </section>
       )}
 
