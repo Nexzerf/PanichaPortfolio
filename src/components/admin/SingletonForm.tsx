@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveSingleton } from "@/app/admin/actions";
 import { BilingualField } from "./BilingualField";
-import { MediaInput } from "./MediaInput";
+import { MediaInput, type LibraryImage } from "./MediaInput";
 import { useToast } from "./toast";
 import { Button, Card, Field, inputCls, TextInput, Toggle } from "./ui";
 
@@ -11,7 +11,7 @@ export type SingletonField =
   | { kind: "bilingual"; name: string; label: string; multiline?: boolean; rows?: number; hint?: string }
   | { kind: "text"; name: string; label: string; type?: string; placeholder?: string; hint?: string }
   | { kind: "toggle"; name: string; label: string; hint?: string }
-  | { kind: "media"; name: string; label: string; media: "image" | "pdf"; hint?: string; aspect?: string }
+  | { kind: "media"; name: string; label: string; media: "image" | "pdf"; hint?: string; aspect?: string; library?: LibraryImage[] }
   | { kind: "select"; name: string; label: string; options: { value: string; label: string }[] }
   | { kind: "color"; name: string; label: string; hint?: string };
 
@@ -60,7 +60,7 @@ export function SingletonForm({
                 case "toggle":
                   return <Toggle key={f.name} label={f.label} hint={f.hint} checked={Boolean(v[f.name])} onChange={(x) => set(f.name, x)} />;
                 case "media":
-                  return <MediaInput key={f.name} label={f.label} hint={f.hint} kind={f.media} aspect={f.aspect} value={v[f.name] as string} onChange={(u) => set(f.name, u)} folder={table} />;
+                  return <MediaInput key={f.name} label={f.label} hint={f.hint} kind={f.media} aspect={f.aspect} library={f.library} value={v[f.name] as string} onChange={(u) => set(f.name, u)} folder={table} />;
                 case "color":
                   return (
                     <Field key={f.name} label={f.label} hint={f.hint}>

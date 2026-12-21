@@ -3,7 +3,9 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSessionClient } from "./supabase/server";
 import { isSupabaseConfigured } from "./supabase/env";
-import { normalizeImageUrl } from "./site";
+import { driveFileId, normalizeImageUrl } from "./site";
+import { isCreativeProject } from "./work";
+import type { LibraryImage } from "@/components/admin/MediaInput";
 
 /** Returns the signed-in owner and a session client, or redirects. Used by every admin page and action. */
 export const requireOwner = cache(async () => {
@@ -96,4 +98,55 @@ export function cleanPayload(table: string, input: Record<string, unknown>) {
     out[key] = value;
   }
   return out;
+}
+
+type LibraryRow = {
+  title_th: string | null;
+  title_en: string | null;
+  thumbnail_url: string | null;
+  hero_url: string | null;
+  video_url: string | null;
+  project_categories: { category_id: string }[] | null;
+  project_images: { url: string; kind: string; sort_order: number }[] | null;
+};
+
+/**
+ * Every image already used by a project (cover, hero, gallery, Drive video thumbnail),
+ * split into software and creative, so the portals in Settings can reuse them without
+ * a new upload. Each list has its own side first, then the other side.
+ */
+export async function projectImageLibrary(supabase: Awaited<ReturnType<typeof requireOwner>>["supabase"]) {
+  const [{ data: rows }, { data: cats }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("title_th, title_en, thumbnail_url, hero_url, video_url, project_categories(category_id), project_images(url, kind, sort_order)")
+      .order("sort_order"),
+    supabase.from("categories").select("id, slug, parent_id"),
+  ]);
+  const categories = (cats ?? []) as { id: string; slug: string; parent_id: string | null }[];
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const software: LibraryImage[] = [];
+  const creative: LibraryImage[] = [];
+  const seen = new Set<string>();
+  for (const p of (rows ?? []) as LibraryRow[]) {
+    const title = p.title_th || p.title_en || "Untitled";
+    const projectCats = (p.project_categories ?? []).map((pc) => byId.get(pc.category_id)).filter((c) => c !== undefined);
+    const list = isCreativeProject({ video_url: p.video_url, categories: projectCats }, categories) ? creative : software;
+    const drive = p.video_url ? driveFileId(p.video_url) : null;
+    const candidates: [string | null, string][] = [
+      [p.thumbnail_url, "Cover"],
+      [p.hero_url, "Hero"],
+      [drive ? `https://lh3.googleusercontent.com/d/${drive}=w1200` : null, "Video frame"],
+      ...[...(p.project_images ?? [])]
+        .filter((img) => img.kind === "image")
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((img, i): [string, string] => [img.url, `Gallery ${i + 1}`]),
+    ];
+    for (const [url, note] of candidates) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      list.push({ url, title, note });
+    }
+  }
+  return { software: [...software, ...creative], creative: [...creative, ...software] };
 }

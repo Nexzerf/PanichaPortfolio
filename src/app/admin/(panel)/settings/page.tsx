@@ -1,4 +1,4 @@
-import { requireOwner } from "@/lib/admin";
+import { projectImageLibrary, requireOwner } from "@/lib/admin";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { SingletonForm } from "@/components/admin/SingletonForm";
 import { CollectionEditor } from "@/components/admin/CollectionEditor";
@@ -8,9 +8,10 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { supabase } = await requireOwner();
-  const [{ data: settings }, { data: labels }] = await Promise.all([
+  const [{ data: settings }, { data: labels }, library] = await Promise.all([
     supabase.from("site_settings").select("*").eq("id", 1).single(),
     supabase.from("translations").select("*").order("key"),
+    projectImageLibrary(supabase),
   ]);
 
   return (
@@ -40,7 +41,7 @@ export default async function SettingsPage() {
           {
             title: "Home page — Software portal",
             description:
-              "Up to three images fanned out on the Software card near the bottom of the home page. Landscape screenshots work best (16:10). Leave all empty for a text-only card.",
+              "Up to three images fanned out on the Software card near the bottom of the home page. Pick any image already used by a project, or upload / paste a link if you want something new. Landscape screenshots work best (16:10). Leave all empty for a text-only card.",
             columns: 3,
             fields: [1, 2, 3].map((n) => ({
               kind: "media" as const,
@@ -48,12 +49,13 @@ export default async function SettingsPage() {
               label: n === 2 ? "Image 2 (front, centre)" : `Image ${n} (${n === 1 ? "left" : "right"})`,
               media: "image" as const,
               aspect: "aspect-[16/10]",
+              library: library.software,
             })),
           },
           {
             title: "Home page — Creative portal",
             description:
-              "Up to three images fanned out on the Creative card. Portrait images work best (9:16), e.g. stills from your short clips. Leave all empty for a text-only card.",
+              "Up to three images fanned out on the Creative card. Pick any image already used by a project (clip covers and video frames are listed first), or upload / paste a link. Portrait images work best (9:16). Leave all empty for a text-only card.",
             columns: 3,
             fields: [1, 2, 3].map((n) => ({
               kind: "media" as const,
@@ -61,6 +63,7 @@ export default async function SettingsPage() {
               label: n === 2 ? "Image 2 (front, centre)" : `Image ${n} (${n === 1 ? "left" : "right"})`,
               media: "image" as const,
               aspect: "aspect-[9/16]",
+              library: library.creative,
             })),
           },
           {

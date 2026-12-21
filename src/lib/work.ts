@@ -22,11 +22,19 @@ export type WorkSplit = {
   locate: (slug: string) => { side: WorkSide; slug: string } | null;
 };
 
+/** Creative = has a video, or sits under a creative top-level category; anything else is software. */
+export function isCreativeProject(
+  p: { video_url: string | null; categories: Pick<Category, "slug" | "parent_id">[] },
+  categories: Pick<Category, "id" | "slug" | "parent_id">[],
+) {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  return Boolean(p.video_url) || p.categories.some((c) => CREATIVE_ROOTS.has((c.parent_id ? byId.get(c.parent_id) ?? c : c).slug));
+}
+
 export function splitWork(projects: ProjectWithRelations[], categories: Category[]): WorkSplit {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const root = (c: Category) => (c.parent_id ? byId.get(c.parent_id) ?? c : c);
-  const isCreative = (p: ProjectWithRelations) =>
-    Boolean(p.video_url) || p.categories.some((c) => CREATIVE_ROOTS.has(root(c).slug));
+  const isCreative = (p: ProjectWithRelations) => isCreativeProject(p, categories);
 
   const software = projects.filter((p) => !isCreative(p));
   const creative = projects.filter(isCreative);
