@@ -11,6 +11,9 @@ export type SiteSettings = {
   contact_heading_th: string | null; contact_heading_en: string | null;
   contact_text_th: string | null; contact_text_en: string | null;
   footer_note_th: string | null; footer_note_en: string | null;
+  /** Images on the home page's Software / Creative portals (up to three each). */
+  portal_software_1: string | null; portal_software_2: string | null; portal_software_3: string | null;
+  portal_creative_1: string | null; portal_creative_2: string | null; portal_creative_3: string | null;
 };
 
 export type Profile = {

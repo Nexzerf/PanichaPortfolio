@@ -38,6 +38,32 @@ export default async function SettingsPage() {
             ],
           },
           {
+            title: "Home page — Software portal",
+            description:
+              "Up to three images fanned out on the Software card near the bottom of the home page. Landscape screenshots work best (16:10). Leave all empty for a text-only card.",
+            columns: 3,
+            fields: [1, 2, 3].map((n) => ({
+              kind: "media" as const,
+              name: `portal_software_${n}`,
+              label: n === 2 ? "Image 2 (front, centre)" : `Image ${n} (${n === 1 ? "left" : "right"})`,
+              media: "image" as const,
+              aspect: "aspect-[16/10]",
+            })),
+          },
+          {
+            title: "Home page — Creative portal",
+            description:
+              "Up to three images fanned out on the Creative card. Portrait images work best (9:16), e.g. stills from your short clips. Leave all empty for a text-only card.",
+            columns: 3,
+            fields: [1, 2, 3].map((n) => ({
+              kind: "media" as const,
+              name: `portal_creative_${n}`,
+              label: n === 2 ? "Image 2 (front, centre)" : `Image ${n} (${n === 1 ? "left" : "right"})`,
+              media: "image" as const,
+              aspect: "aspect-[9/16]",
+            })),
+          },
+          {
             title: "SEO & sharing",
             fields: [
               { kind: "bilingual", name: "seo_title", label: "Default page title" },

@@ -15,7 +15,7 @@ export type SingletonField =
   | { kind: "select"; name: string; label: string; options: { value: string; label: string }[] }
   | { kind: "color"; name: string; label: string; hint?: string };
 
-export type SingletonGroup = { title: string; description?: string; columns?: 1 | 2; fields: SingletonField[] };
+export type SingletonGroup = { title: string; description?: string; columns?: 1 | 2 | 3; fields: SingletonField[] };
 
 /** Edits the single row of `profile` or `site_settings`, grouped into cards. */
 export function SingletonForm({
@@ -50,7 +50,7 @@ export function SingletonForm({
     <div className="flex flex-col gap-6 pb-24">
       {groups.map((g) => (
         <Card key={g.title} title={g.title} description={g.description}>
-          <div className={`grid gap-5 ${g.columns === 2 ? "md:grid-cols-2" : ""}`}>
+          <div className={`grid gap-5 ${g.columns === 2 ? "md:grid-cols-2" : g.columns === 3 ? "md:grid-cols-3" : ""}`}>
             {g.fields.map((f) => {
               switch (f.kind) {
                 case "bilingual":

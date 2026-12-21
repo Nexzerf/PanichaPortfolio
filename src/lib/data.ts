@@ -31,6 +31,8 @@ const DEFAULT_SETTINGS: SiteSettings = {
   contact_heading_th: null, contact_heading_en: null,
   contact_text_th: null, contact_text_en: null,
   footer_note_th: null, footer_note_en: null,
+  portal_software_1: null, portal_software_2: null, portal_software_3: null,
+  portal_creative_1: null, portal_creative_2: null, portal_creative_3: null,
 };
 
 const PUBLIC_PROJECT_COLUMNS =

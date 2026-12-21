@@ -163,14 +163,20 @@ export default async function HomePage() {
                   title: t("work.software"),
                   desc: t("work.software.desc"),
                   count: split.software.length,
-                  unit: t("work.count")
+                  unit: t("work.count"),
+                  images: [settings.portal_software_1, settings.portal_software_2, settings.portal_software_3].filter(
+                    (x): x is string => Boolean(x),
+                  ),
                 },
                 {
                   side: "creative" as const,
                   title: t("work.creative"),
                   desc: t("work.creative.desc"),
                   count: split.creative.length,
-                  unit: t("work.pieces")
+                  unit: t("work.pieces"),
+                  images: [settings.portal_creative_1, settings.portal_creative_2, settings.portal_creative_3].filter(
+                    (x): x is string => Boolean(x),
+                  ),
                 },
               ].filter((p) => p.count > 0)}
             />

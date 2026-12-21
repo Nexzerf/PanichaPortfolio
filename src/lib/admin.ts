@@ -56,17 +56,22 @@ export const WRITABLE: Record<string, readonly string[]> = {
     "site_name", "accent_color", "default_lang", "seo_title_th", "seo_title_en",
     "seo_description_th", "seo_description_en", "og_image_url", "contact_heading_th",
     "contact_heading_en", "contact_text_th", "contact_text_en", "footer_note_th", "footer_note_en",
+    "portal_software_1", "portal_software_2", "portal_software_3",
+    "portal_creative_1", "portal_creative_2", "portal_creative_3",
   ],
 };
 
 export const SORTABLE_TABLES = ["projects", "categories", "skills", "experiences", "awards", "certificates", "social_links"] as const;
 export type SortableTable = (typeof SORTABLE_TABLES)[number];
 
-const IMAGE_FIELDS = new Set(["thumbnail_url", "hero_url", "og_image_url", "photo_url", "image_url"]);
+const PORTAL_FIELDS = ["software", "creative"].flatMap((s) => [1, 2, 3].map((n) => `portal_${s}_${n}`));
+
+const IMAGE_FIELDS = new Set(["thumbnail_url", "hero_url", "og_image_url", "photo_url", "image_url", ...PORTAL_FIELDS]);
 
 const URL_FIELDS = new Set([
   "thumbnail_url", "hero_url", "video_url", "github_url", "demo_url", "external_url",
   "og_image_url", "photo_url", "resume_url", "website", "url", "image_url", "file_url", "credential_url",
+  ...PORTAL_FIELDS,
 ]);
 
 /** Keeps only whitelisted columns, trims strings, turns "" into null and rejects non-http(s) URLs. */
