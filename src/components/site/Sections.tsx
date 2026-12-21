@@ -1,6 +1,6 @@
 import { Reveal, RevealText } from "../motion/Reveal";
 import { pick, pickLang } from "@/lib/i18n/pick";
-import type { Award, Experience, Lang, Skill } from "@/lib/types";
+import type { Award, Lang, Skill } from "@/lib/types";
 
 export function SectionHeader({
   index,
@@ -26,38 +26,6 @@ export function SectionHeader({
       </div>
       {aside && <Reveal delay={0.15}>{aside}</Reveal>}
     </header>
-  );
-}
-
-/** Minimal timeline with glowing nodes on a hairline. */
-export function Timeline({ items, lang }: { items: Experience[]; lang: Lang }) {
-  return (
-    <ol className="relative ml-1.5 border-l border-line">
-      {items.map((e, i) => (
-        <Reveal as="li" key={e.id} delay={Math.min(i * 0.05, 0.3)} className="relative pb-14 pl-8 last:pb-0 md:pl-14">
-          <span
-            aria-hidden
-            className="absolute -left-[5px] top-2 size-[9px] rounded-full bg-accent shadow-[0_0_0_4px_var(--accent-soft),0_0_18px_2px_var(--accent)]"
-          />
-          <div className="grid gap-3 md:grid-cols-[180px_1fr] md:gap-10">
-            <p className="kicker pt-1.5">{e.period}</p>
-            <div>
-              <h3 lang={pickLang(e, "title", lang)} className="font-display text-h3 font-light">
-                {pick(e, "title", lang)}
-              </h3>
-              <p className="mt-1 text-ink-2">
-                {[pick(e, "org", lang), pick(e, "location", lang)].filter(Boolean).join(" · ")}
-              </p>
-              {pick(e, "description", lang) && (
-                <p lang={pickLang(e, "description", lang)} className="mt-4 max-w-2xl whitespace-pre-line text-ink-3">
-                  {pick(e, "description", lang)}
-                </p>
-              )}
-            </div>
-          </div>
-        </Reveal>
-      ))}
-    </ol>
   );
 }
 

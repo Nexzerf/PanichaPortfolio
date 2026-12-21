@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
-import { AwardList, SectionHeader, SkillGroups, Timeline } from "@/components/site/Sections";
+import { AwardList, SectionHeader, SkillGroups } from "@/components/site/Sections";
+import { ExperienceList } from "@/components/site/ExperienceList";
 import { getAwards, getCertificates, getExperiences, getProfile, getSiteSettings, getSkills } from "@/lib/data";
 import { CertificateGallery } from "@/components/site/CertificateGallery";
 import { certificateLabels } from "@/lib/i18n/dictionary";
@@ -96,7 +97,7 @@ export default async function AboutPage() {
         <section id="experience" className="section-y" aria-label={t("section.experience")}>
           <div className="container-x">
             <SectionHeader index="02" title={t("section.experience")} />
-            <Timeline items={work} lang={lang} />
+            <ExperienceList items={work} lang={lang} />
           </div>
         </section>
       )}
@@ -105,7 +106,7 @@ export default async function AboutPage() {
         <section className="section-y" aria-label={t("section.education")}>
           <div className="container-x">
             <SectionHeader index="03" title={t("section.education")} />
-            <Timeline items={education} lang={lang} />
+            <ExperienceList items={education} lang={lang} />
           </div>
         </section>
       )}

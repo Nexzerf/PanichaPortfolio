@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Hero } from "@/components/site/Hero";
 import { FeaturedWork } from "@/components/site/FeaturedWork";
-import { AwardList, SectionHeader, SkillGroups, Timeline } from "@/components/site/Sections";
+import { AwardList, SectionHeader, SkillGroups } from "@/components/site/Sections";
+import { ExperienceList } from "@/components/site/ExperienceList";
 import { ContactSection } from "@/components/site/ContactSection";
 import { Reveal } from "@/components/motion/Reveal";
-import { WorkExplorer } from "@/components/site/WorkExplorer";
+import { WorkPortals } from "@/components/site/work/WorkPortals";
+import { isVerticalProject, splitWork } from "@/lib/work";
 import {
   getAwards,
   getCertificates,
@@ -17,7 +19,7 @@ import {
   getSocialLinks,
 } from "@/lib/data";
 import { getTranslator } from "@/lib/i18n/server";
-import { certificateLabels, contactLabels, workLabels } from "@/lib/i18n/dictionary";
+import { certificateLabels, contactLabels } from "@/lib/i18n/dictionary";
 import { CertificateGallery } from "@/components/site/CertificateGallery";
 import { pick } from "@/lib/i18n/pick";
 
@@ -38,6 +40,7 @@ export default async function HomePage() {
 
   const featured = projects.filter((p) => p.featured);
   const selected = featured.length ? featured : projects.slice(0, 3);
+  const split = splitWork(projects, categories);
   const work = experiences.filter((e) => e.kind === "work");
   const education = experiences.filter((e) => e.kind === "education");
 
@@ -108,12 +111,12 @@ export default async function HomePage() {
         <section id="experience" aria-label={t("section.experience")} className="section-y">
           <div className="container-x">
             <SectionHeader index="03" kicker={t("nav.experience")} title={t("section.experience")} />
-            <div className="grid gap-20 lg:grid-cols-2 lg:gap-16">
-              {work.length > 0 && <Timeline items={work} lang={lang} />}
+            <div className="flex flex-col gap-16">
+              {work.length > 0 && <ExperienceList items={work} lang={lang} />}
               {education.length > 0 && (
                 <div>
-                  <Reveal className="kicker mb-10">{t("section.education")}</Reveal>
-                  <Timeline items={education} lang={lang} />
+                  <Reveal className="kicker mb-6">{t("section.education")}</Reveal>
+                  <ExperienceList items={education} lang={lang} />
                 </div>
               )}
             </div>
@@ -142,12 +145,37 @@ export default async function HomePage() {
       {projects.length > 0 && (
         <section id="all-work" aria-label={t("section.allWork")} className="section-y">
           <div className="container-x">
-            <SectionHeader index="06" kicker="Archive" title={t("section.allWork")} />
-            <WorkExplorer
-              projects={projects}
-              categories={categories}
+            <SectionHeader
+              index="06"
+              kicker="Archive"
+              title={t("section.allWork")}
+              aside={
+                <Link href="/work" className="kicker link-underline hover:text-ink">
+                  {t("work.viewAll")} ({projects.length}) →
+                </Link>
+              }
+            />
+            <WorkPortals
               lang={lang}
-              labels={workLabels(t)}
+              cta={t("work.explore")}
+              portals={[
+                {
+                  side: "software" as const,
+                  title: t("work.software"),
+                  desc: t("work.software.desc"),
+                  count: split.software.length,
+                  unit: t("work.count"),
+                  covers: [...split.software.filter((p) => p.featured), ...split.software.filter((p) => !p.featured)],
+                },
+                {
+                  side: "creative" as const,
+                  title: t("work.creative"),
+                  desc: t("work.creative.desc"),
+                  count: split.creative.length,
+                  unit: t("work.pieces"),
+                  covers: [...split.creative.filter(isVerticalProject), ...split.creative.filter((p) => !isVerticalProject(p))],
+                },
+              ].filter((p) => p.count > 0)}
             />
           </div>
         </section>
