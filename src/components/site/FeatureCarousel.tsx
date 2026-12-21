@@ -18,15 +18,23 @@ export type FeatureItem = {
 const EASE = [0.16, 1, 0.3, 1] as const;
 // Apparent distance from the centre, in card widths, of cards 0–4 steps away.
 const RING = [0, 0.72, 1.0, 1.24, 1.44];
+// Enough cards in the row that a long fling never reaches an end before it settles.
+const MIN_SLOTS = 36;
 // useLayoutEffect warns during SSR; fall back to useEffect there.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /**
  * Curved "cover flow" of featured projects: the centred card faces the viewer and the
  * others turn inward and recede, like screens on the inside of a ring.
+ *
  * It is a native horizontal scroller (swipe on phone/iPad, trackpad, drag, arrows,
  * keyboard), snapping each card to the centre; the 3D look is applied per frame from
  * each card's distance to the centre, so it never fights the browser's scrolling.
+ *
+ * It loops: the projects are laid out several times in a row, and whenever the row
+ * comes to rest it is moved, invisibly, back to the same card in the middle copy.
  */
 export function FeatureCarousel({
   items,
@@ -35,6 +43,12 @@ export function FeatureCarousel({
   items: FeatureItem[];
   labels: { view: string; prev: string; next: string; counter: string };
 }) {
+  const n = items.length;
+  const loop = n > 1;
+  const copies = loop ? Math.max(5, Math.ceil(MIN_SLOTS / n) | 1) : 1; // odd, so there is a middle copy
+  const middle = Math.floor(copies / 2) * n; // first slot of the middle copy
+  const slots = Array.from({ length: n * copies }, (_, s) => s);
+
   const trackRef = useRef<HTMLDivElement>(null);
   // Each card sits in a still "slot": the browser snaps to the slots, and only the
   // card inside is moved in 3D, so the snap points never shift while scrolling.
@@ -43,21 +57,23 @@ export function FeatureCarousel({
   const shadeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const frame = useRef(0);
   const anim = useRef(0);
-  const start = Math.floor((items.length - 1) / 2);
-  const activeRef = useRef(start);
+  const settle = useRef(0);
+  const touching = useRef(false);
+  const activeSlot = useRef(middle);
   const drag = useRef({ id: -1, x: 0, left: 0, moved: false, v: 0, t: 0, lastX: 0 });
   // 0 = cards stacked behind the centre one, 1 = ring fully open (animated on first view).
   const spread = useRef(0);
-  const [active, setActive] = useState(start);
+  const [slot, setSlot] = useState(middle); // slot nearest the centre
   const [ready, setReady] = useState(false);
   const reduce = useReducedMotion();
+  const active = mod(slot, n); // which project that is
 
   const layout = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
     const center = track.scrollLeft + track.clientWidth / 2;
     const open = spread.current;
-    let nearest = 0;
+    let nearest = activeSlot.current;
     let nearestDist = Infinity;
     const [first, second] = slotRefs.current;
     const slotPx = first && second ? second.offsetLeft - first.offsetLeft : (first?.offsetWidth ?? 1);
@@ -66,19 +82,25 @@ export function FeatureCarousel({
       if (!slotEl || !card) return;
       const w = slotEl.offsetWidth;
       const d = (slotEl.offsetLeft + w / 2 - center) / w; // distance in card widths
-      const a = Math.min(Math.abs(d), 5);
-      const s = Math.sign(d);
       if (Math.abs(d) < nearestDist) {
         nearestDist = Math.abs(d);
         nearest = i;
       }
+      if (Math.abs(d) > 5.5) {
+        // Far off to the side: skip the maths and keep it out of the paint.
+        if (card.style.visibility !== "hidden") card.style.visibility = "hidden";
+        return;
+      }
+      card.style.visibility = "";
+      const a = Math.min(Math.abs(d), 5);
+      const s = Math.sign(d);
       // Where each card should appear (in card widths from the centre): side cards
       // stack ever tighter, like panels running round the inside of a ring.
-      const step = Math.floor(Math.min(a, 4));
-      const t = Math.min(a, 4) - step;
-      const shown = RING[step] + (RING[Math.min(step + 1, 4)] - RING[step]) * t + Math.max(a - 4, 0) * 0.2;
-      const slot = slotPx / w; // laid-out distance between cards, in card widths
-      const tx = s * (shown * open - a * slot) * w;
+      const k = Math.floor(Math.min(a, 4));
+      const t = Math.min(a, 4) - k;
+      const shown = RING[k] + (RING[Math.min(k + 1, 4)] - RING[k]) * t + Math.max(a - 4, 0) * 0.2;
+      const gapW = slotPx / w; // laid-out distance between cards, in card widths
+      const tx = s * (shown * open - a * gapW) * w;
       const rot = reduce ? 0 : -s * Math.min(a * 60, 62) * open;
       const z = -Math.min(a, 3) * w * 0.16;
       const scale = 1 - Math.min(a, 4) * 0.04;
@@ -89,16 +111,39 @@ export function FeatureCarousel({
       const shade = shadeRefs.current[i];
       if (shade) shade.style.opacity = String(Math.min(a * 0.14, 0.45));
     });
-    if (nearest !== activeRef.current) {
-      activeRef.current = nearest;
-      setActive(nearest);
+    if (nearest !== activeSlot.current) {
+      activeSlot.current = nearest;
+      setSlot(nearest);
     }
   }, [reduce]);
 
-  const schedule = useCallback(() => {
+  const offsetFor = useCallback((s: number) => {
+    const track = trackRef.current;
+    const slotEl = slotRefs.current[Math.max(0, Math.min(slotRefs.current.length - 1, s))];
+    if (!track || !slotEl) return null;
+    return slotEl.offsetLeft + slotEl.offsetWidth / 2 - track.clientWidth / 2;
+  }, []);
+
+  /** Once the row is at rest, swap to the same project in the middle copy (looks identical). */
+  const recenter = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !loop || anim.current || touching.current || drag.current.id !== -1) return;
+    const target = middle + mod(activeSlot.current, n);
+    if (target === activeSlot.current) return;
+    const from = offsetFor(activeSlot.current);
+    const to = offsetFor(target);
+    if (from === null || to === null) return;
+    // Keep any sub-pixel offset so nothing visibly shifts.
+    track.scrollLeft = to + (track.scrollLeft - from);
+    layout();
+  }, [layout, loop, middle, n, offsetFor]);
+
+  const onScroll = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(layout);
-  }, [layout]);
+    clearTimeout(settle.current);
+    settle.current = window.setTimeout(recenter, 160);
+  }, [layout, recenter]);
 
   const stopGlide = useCallback(() => {
     if (!anim.current) return;
@@ -123,6 +168,7 @@ export function FeatureCarousel({
       if (reduce || Math.abs(dist) < 1) {
         track.scrollLeft = to;
         layout();
+        recenter();
         return;
       }
       const duration = Math.min(1150, 700 + Math.abs(dist) * 0.22);
@@ -139,23 +185,17 @@ export function FeatureCarousel({
         } else {
           anim.current = 0;
           track.style.scrollSnapType = "";
+          recenter();
         }
       };
       anim.current = requestAnimationFrame(tick);
     },
-    [layout, reduce, stopGlide],
+    [layout, recenter, reduce, stopGlide],
   );
 
-  const targetFor = useCallback((i: number) => {
-    const track = trackRef.current;
-    const slotEl = slotRefs.current[Math.max(0, Math.min(slotRefs.current.length - 1, i))];
-    if (!track || !slotEl) return null;
-    return slotEl.offsetLeft + slotEl.offsetWidth / 2 - track.clientWidth / 2;
-  }, []);
-
-  const scrollToIndex = useCallback(
-    (i: number, instant = false) => {
-      const target = targetFor(i);
+  const goToSlot = useCallback(
+    (s: number, instant = false) => {
+      const target = offsetFor(s);
       if (target === null) return;
       if (instant) {
         stopGlide();
@@ -165,13 +205,33 @@ export function FeatureCarousel({
         glideTo(target);
       }
     },
-    [glideTo, layout, stopGlide, targetFor],
+    [glideTo, layout, offsetFor, stopGlide],
   );
 
-  // Start with the middle card centred, so both sides of the ring are filled.
+  /** Go to a project by its index, the short way round the ring. */
+  const goToProject = useCallback(
+    (i: number) => {
+      const cur = activeSlot.current;
+      let delta = mod(i - mod(cur, n), n);
+      if (loop && delta > n / 2) delta -= n;
+      goToSlot(cur + delta);
+    },
+    [goToSlot, loop, n],
+  );
+
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      const next = activeSlot.current + dir;
+      if (!loop && (next < 0 || next >= n)) return;
+      goToSlot(next);
+    },
+    [goToSlot, loop, n],
+  );
+
+  // Start on the first project, in the middle copy, so the ring is full on both sides.
   useIsoLayoutEffect(() => {
     if (reduce) spread.current = 1;
-    scrollToIndex(activeRef.current, true);
+    goToSlot(middle, true);
     setReady(true);
   }, []);
 
@@ -208,14 +268,15 @@ export function FeatureCarousel({
   }, [layout, reduce]);
 
   useEffect(() => {
-    const onResize = () => scrollToIndex(activeRef.current, true);
+    const onResize = () => goToSlot(activeSlot.current, true);
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
       cancelAnimationFrame(frame.current);
       cancelAnimationFrame(anim.current);
+      clearTimeout(settle.current);
     };
-  }, [scrollToIndex]);
+  }, [goToSlot]);
 
   // Mouse drag with a little momentum (touch and trackpads already scroll natively).
   const onPointerDown = (e: React.PointerEvent) => {
@@ -251,7 +312,7 @@ export function FeatureCarousel({
     track.style.cursor = "";
     // Throw: carry on in the drag direction, then settle on the nearest card.
     const projected = track.scrollLeft - d.v * 280 + track.clientWidth / 2;
-    let best = activeRef.current;
+    let best = activeSlot.current;
     let bestDist = Infinity;
     slotRefs.current.forEach((slotEl, i) => {
       if (!slotEl) return;
@@ -261,38 +322,38 @@ export function FeatureCarousel({
         best = i;
       }
     });
-    scrollToIndex(best);
+    goToSlot(best);
     // The click that follows this pointerup must not open a card; clear the flag after it.
     setTimeout(() => {
       d.moved = false;
     }, 0);
   };
-  // Wheel and touch take over from a glide in progress.
-  const onUserScrollStart = () => stopGlide();
 
-  const onCardClick = (e: React.MouseEvent, i: number) => {
+  const onCardClick = (e: React.MouseEvent, s: number) => {
     if (drag.current.moved) {
       e.preventDefault();
       return;
     }
     // A side card first comes to the centre; the centred one opens the project.
-    if (i !== activeRef.current) {
+    if (s !== activeSlot.current) {
       e.preventDefault();
-      scrollToIndex(i);
+      goToSlot(s);
     }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      scrollToIndex(activeRef.current + 1);
+      step(1);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      scrollToIndex(activeRef.current - 1);
+      step(-1);
     }
   };
 
   const current = items[active];
+  const arrow =
+    "grid size-11 place-items-center rounded-full border border-line-strong text-ink transition-colors hover:border-ink hover:bg-white/[0.06]";
 
   return (
     <div className="relative" role="region" aria-roledescription="carousel" aria-label={labels.counter}>
@@ -304,57 +365,74 @@ export function FeatureCarousel({
       />
       <div
         ref={trackRef}
-        onScroll={schedule}
+        onScroll={onScroll}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onKeyDown={onKeyDown}
         onDragStart={(e) => e.preventDefault()}
-        onWheel={onUserScrollStart}
-        onTouchStart={onUserScrollStart}
+        onWheel={stopGlide}
+        onTouchStart={() => {
+          stopGlide();
+          touching.current = true;
+        }}
+        onTouchEnd={() => {
+          touching.current = false;
+        }}
+        onTouchCancel={() => {
+          touching.current = false;
+        }}
         className={`relative flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain py-10 [perspective:2000px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:cursor-grab [&::-webkit-scrollbar]:hidden ${
           ready ? "opacity-100" : "opacity-0"
         } transition-opacity duration-700 [--card:min(80vw,30rem)] [padding-inline:calc(50%-var(--card)/2)] sm:[--card:min(60vw,34rem)] lg:[--card:min(42vw,44rem)]`}
       >
-        {items.map((item, i) => (
-          <div
-            key={item.id}
-            ref={(el) => {
-              slotRefs.current[i] = el;
-            }}
-            className="pointer-events-none relative w-[var(--card)] shrink-0 snap-center [transform-style:preserve-3d]"
-          >
-            <Link
+        {slots.map((s) => {
+          const item = items[mod(s, n)];
+          // Only the middle copy is reachable by keyboard and screen readers; the
+          // copies either side are there to look continuous.
+          const isCopy = loop && (s < middle || s >= middle + n);
+          return (
+            <div
+              key={`${item.id}-${s}`}
               ref={(el) => {
-                cardRefs.current[i] = el;
+                slotRefs.current[s] = el;
               }}
-              href={item.href}
-              draggable={false}
-              onClick={(e) => onCardClick(e, i)}
-              onFocus={() => i !== activeRef.current && scrollToIndex(i)}
-              data-cursor={i === active ? labels.view : undefined}
-              aria-label={item.title}
-              aria-current={i === active ? "true" : undefined}
-              className="group pointer-events-auto relative block aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-line-strong bg-surface shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] will-change-transform [backface-visibility:hidden] focus-visible:outline-offset-4 md:rounded-[24px]"
+              aria-hidden={isCopy || undefined}
+              className="pointer-events-none relative w-[var(--card)] shrink-0 snap-center [transform-style:preserve-3d]"
             >
-              <Media
-                src={item.image}
-                alt=""
-                label={item.title}
-                sizes="(min-width: 1024px) 42vw, (min-width: 640px) 60vw, 80vw"
-                className="transition-transform duration-[1.2s] ease-[var(--ease-out)] group-hover:scale-[1.04]"
-              />
-              <span
-                aria-hidden
+              <Link
                 ref={(el) => {
-                  shadeRefs.current[i] = el;
+                  cardRefs.current[s] = el;
                 }}
-                className="pointer-events-none absolute inset-0 bg-[#050816] opacity-0"
-              />
-            </Link>
-          </div>
-        ))}
+                href={item.href}
+                draggable={false}
+                tabIndex={isCopy ? -1 : undefined}
+                onClick={(e) => onCardClick(e, s)}
+                onFocus={() => s !== activeSlot.current && goToSlot(s)}
+                data-cursor={s === slot ? labels.view : undefined}
+                aria-label={item.title}
+                aria-current={s === slot ? "true" : undefined}
+                className="group pointer-events-auto relative block aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-line-strong bg-surface shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] will-change-transform [backface-visibility:hidden] focus-visible:outline-offset-4 md:rounded-[24px]"
+              >
+                <Media
+                  src={item.image}
+                  alt=""
+                  label={item.title}
+                  sizes="(min-width: 1024px) 42vw, (min-width: 640px) 60vw, 80vw"
+                  className="transition-transform duration-[1.2s] ease-[var(--ease-out)] group-hover:scale-[1.04]"
+                />
+                <span
+                  aria-hidden
+                  ref={(el) => {
+                    shadeRefs.current[s] = el;
+                  }}
+                  className="pointer-events-none absolute inset-0 bg-[#050816] opacity-0"
+                />
+              </Link>
+            </div>
+          );
+        })}
       </div>
 
       {/* Caption for the centred project + controls */}
@@ -372,7 +450,7 @@ export function FeatureCarousel({
               >
                 <div className="flex items-baseline gap-4">
                   <span className="font-display text-sm text-accent">
-                    {String(active + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+                    {String(active + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
                   </span>
                   {current.meta && <span className="kicker">{current.meta}</span>}
                 </div>
@@ -395,7 +473,7 @@ export function FeatureCarousel({
           </AnimatePresence>
         </div>
 
-        {items.length > 1 && (
+        {loop && (
           <div className="flex items-center gap-5 md:pt-1">
             <div className="flex items-center gap-2" aria-hidden>
               {items.map((item, i) => (
@@ -403,7 +481,7 @@ export function FeatureCarousel({
                   key={item.id}
                   type="button"
                   tabIndex={-1}
-                  onClick={() => scrollToIndex(i)}
+                  onClick={() => goToProject(i)}
                   className={`h-1.5 rounded-full transition-all duration-500 ${
                     i === active ? "w-6 bg-accent" : "w-1.5 bg-white/25 hover:bg-white/50"
                   }`}
@@ -411,22 +489,10 @@ export function FeatureCarousel({
               ))}
             </div>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => scrollToIndex(active - 1)}
-                disabled={active === 0}
-                aria-label={labels.prev}
-                className="grid size-11 place-items-center rounded-full border border-line-strong text-ink transition-colors hover:border-ink hover:bg-white/[0.06] disabled:opacity-30 disabled:hover:border-line-strong disabled:hover:bg-transparent"
-              >
+              <button type="button" onClick={() => step(-1)} aria-label={labels.prev} className={arrow}>
                 <span aria-hidden>←</span>
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToIndex(active + 1)}
-                disabled={active === items.length - 1}
-                aria-label={labels.next}
-                className="grid size-11 place-items-center rounded-full border border-line-strong text-ink transition-colors hover:border-ink hover:bg-white/[0.06] disabled:opacity-30 disabled:hover:border-line-strong disabled:hover:bg-transparent"
-              >
+              <button type="button" onClick={() => step(1)} aria-label={labels.next} className={arrow}>
                 <span aria-hidden>→</span>
               </button>
             </div>
