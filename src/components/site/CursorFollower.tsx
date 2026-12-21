@@ -39,13 +39,19 @@ export function CursorFollower() {
     const root = document.documentElement;
     root.classList.add("custom-cursor");
 
+    let last: Element | null = null;
     const move = (e: PointerEvent) => {
       x.set(e.clientX);
       y.set(e.clientY);
       const el = e.target as Element | null;
+      if (el === last) return; // same element: same mode, no work
+      last = el;
       setMode(el?.closest(TEXT_INPUT) ? "text" : el?.closest(INTERACTIVE) ? "hover" : "default");
     };
-    const leave = () => setMode("hidden");
+    const leave = () => {
+      last = null;
+      setMode("hidden");
+    };
     const down = () => setPressed(true);
     const up = () => setPressed(false);
 

@@ -41,7 +41,7 @@ export function Hero({
       {/* Soft halo behind the copy so it reads clearly over the gradient */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-[-10%] top-[10%] h-[70%] w-[70%] rounded-full opacity-60 blur-3xl"
+        className="pointer-events-none absolute left-[-10%] top-[10%] h-[70%] w-[70%] rounded-full opacity-60"
         style={{ background: "radial-gradient(closest-side, rgb(5 8 22 / 0.65), transparent)" }}
       />
 

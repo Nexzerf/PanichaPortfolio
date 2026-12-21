@@ -152,7 +152,7 @@ function ShelfRow({
       <ul
         ref={trackRef}
         onScroll={update}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 pt-1 [mask-image:linear-gradient(to_right,transparent,#000_2%,#000_96%,transparent)] [padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scroll-padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scrollbar-width:none] md:gap-4 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 pt-1 [padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scroll-padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scrollbar-width:none] md:gap-4 [&::-webkit-scrollbar]:hidden"
       >
         {shelf.projects.map((p, i) => (
           <m.li
@@ -216,7 +216,7 @@ function ClipCard({
 
       {hasVideo && (
         <>
-          <span className="absolute right-2.5 top-2.5 rounded-full bg-black/55 px-2 py-0.5 font-display text-[10px] tracking-[0.16em] text-ink/90 backdrop-blur-sm">
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-black/70 px-2 py-0.5 font-display text-[10px] tracking-[0.16em] text-ink/90">
             {vertical ? "9:16" : "16:9"}
           </span>
           <span

@@ -45,7 +45,7 @@ export function IntroProvider({ brand, children }: { brand: string; children: Re
       return () => clearTimeout(t);
     }
     // Hold for the animation, and also until fonts are in so the hero never reflows behind the curtain.
-    const minTime = new Promise((r) => setTimeout(r, reduce ? 500 : 2000));
+    const minTime = new Promise((r) => setTimeout(r, reduce ? 400 : 1300));
     const fonts = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 3000))]);
     let cancelled = false;
     Promise.all([minTime, fonts]).then(() => !cancelled && finish());
@@ -84,14 +84,14 @@ export function IntroProvider({ brand, children }: { brand: string; children: Re
             {/* Logo with a breathing glow */}
             <m.div
               className="relative"
-              initial={{ opacity: 0, scale: 0.7, filter: "blur(12px)" }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.08, y: -24 }}
               transition={{ duration: reduce ? 0.2 : 1, ease: EASE }}
             >
               <m.span
                 aria-hidden
-                className="absolute inset-[-60%] rounded-full blur-2xl"
+                className="absolute inset-[-60%] rounded-full"
                 style={{ background: "radial-gradient(closest-side, var(--accent), transparent)" }}
                 initial={{ opacity: 0 }}
                 animate={reduce ? { opacity: 0.35 } : { opacity: [0.15, 0.5, 0.3] }}
@@ -121,7 +121,7 @@ export function IntroProvider({ brand, children }: { brand: string; children: Re
                 className="absolute inset-y-0 left-0 w-full origin-left bg-gradient-to-r from-accent/40 via-accent to-white shadow-[0_0_12px_var(--accent)]"
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ duration: reduce ? 0.4 : 1.7, ease: [0.65, 0, 0.35, 1] }}
+                transition={{ duration: reduce ? 0.4 : 1.1, ease: [0.65, 0, 0.35, 1] }}
               />
             </div>
           </m.div>

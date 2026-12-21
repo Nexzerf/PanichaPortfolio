@@ -22,6 +22,32 @@ export async function createSessionClient() {
   });
 }
 
+/** Tag on every cached public read; any write from /admin expires it. */
+export const PUBLIC_DATA_TAG = "portfolio";
+/** How long public reads are reused before Next checks the database again (seconds). */
+const PUBLIC_DATA_TTL = 600;
+
+/**
+ * Cookieless anonymous client for the public site's reads, cached in Next's data cache.
+ * Without it every page view made ~10 round trips to the database; now a visit is served
+ * from the cache and the database is asked at most every few minutes (or right after an
+ * edit in /admin, which expires the tag). Only GET/HEAD are cached; anything else
+ * passes straight through.
+ */
+export function createCachedReadClient() {
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    db: { schema: DB_SCHEMA },
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const method = (init?.method ?? "GET").toUpperCase();
+        if (method !== "GET" && method !== "HEAD") return fetch(input, init);
+        return fetch(input, { ...init, cache: "force-cache", next: { revalidate: PUBLIC_DATA_TTL, tags: [PUBLIC_DATA_TAG] } });
+      },
+    },
+  });
+}
+
 /**
  * Cookieless anonymous client for the public site.
  * It never carries the owner's session, so visitors (and the owner browsing the

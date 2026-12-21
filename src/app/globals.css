@@ -211,6 +211,12 @@ video {
   animation: twinkle 7s ease-in-out infinite alternate;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .stars::after {
+    animation: none;
+  }
+}
+
 @keyframes twinkle {
   from { opacity: 0.25; }
   to { opacity: 0.7; }

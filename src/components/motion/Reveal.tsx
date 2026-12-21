@@ -1,6 +1,6 @@
 "use client";
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -57,7 +57,7 @@ export function RevealText({
       {words.map((w, i) => (
         <span key={i} aria-hidden className="-mx-[0.15em] inline-block overflow-hidden px-[0.15em] pb-[0.08em] align-bottom">
           <m.span
-            className="inline-block will-change-transform"
+            className="inline-block"
             initial={hidden}
             {...(immediate ? { animate: play ? visible : hidden } : { whileInView: visible, viewport: { once: true } })}
             transition={{ duration: 0.9, ease: EASE, delay: delay + i * 0.06 }}
@@ -71,7 +71,21 @@ export function RevealText({
   );
 }
 
-/** Image reveal: a clip-path wipe plus a gentle scale-down as it enters, and subtle parallax while scrolling. */
+const finePointer = {
+  subscribe(cb: () => void) {
+    const mq = window.matchMedia("(pointer: fine)");
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  },
+  get: () => window.matchMedia("(pointer: fine)").matches,
+  server: () => false,
+};
+
+/**
+ * Image reveal: fades and rises in with a gentle scale-down, plus subtle parallax while
+ * scrolling on desktop. Only transform and opacity animate, which the GPU handles without
+ * repainting; phones skip the parallax so scrolling stays on the compositor.
+ */
 export function ImageReveal({
   children,
   className,
@@ -83,24 +97,26 @@ export function ImageReveal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const fine = useSyncExternalStore(finePointer.subscribe, finePointer.get, finePointer.server);
+  const still = reduce || !fine;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-parallax / 2, parallax / 2]);
+  const y = useTransform(scrollYProgress, [0, 1], still ? [0, 0] : [-parallax / 2, parallax / 2]);
   return (
     <m.div
       ref={ref}
       className={`relative overflow-hidden ${className ?? ""}`}
-      initial={{ clipPath: reduce ? "inset(0 0 0 0)" : "inset(12% 6% 12% 6% round 24px)", opacity: 0 }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0% round 24px)", opacity: 1 }}
+      initial={{ opacity: 0, y: reduce ? 0 : 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 1.2, ease: EASE }}
+      transition={{ duration: 1.1, ease: EASE }}
     >
-      <m.div className="absolute inset-[-6%]" style={{ y }}>
+      <m.div className="absolute inset-[-6%]" style={still ? undefined : { y }}>
         <m.div
           className="relative h-full w-full"
-          initial={{ scale: reduce ? 1 : 1.12 }}
+          initial={{ scale: reduce ? 1 : 1.1 }}
           whileInView={{ scale: 1 }}
           viewport={{ once: true }}
-          transition={{ duration: 1.6, ease: EASE }}
+          transition={{ duration: 1.4, ease: EASE }}
         >
           {children}
         </m.div>

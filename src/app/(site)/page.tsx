@@ -6,7 +6,7 @@ import { ExperienceList } from "@/components/site/ExperienceList";
 import { ContactSection } from "@/components/site/ContactSection";
 import { Reveal } from "@/components/motion/Reveal";
 import { WorkPortals } from "@/components/site/work/WorkPortals";
-import { isVerticalProject, splitWork } from "@/lib/work";
+import { splitWork } from "@/lib/work";
 import {
   getAwards,
   getCertificates,
@@ -156,7 +156,6 @@ export default async function HomePage() {
               }
             />
             <WorkPortals
-              lang={lang}
               cta={t("work.explore")}
               portals={[
                 {
@@ -164,16 +163,14 @@ export default async function HomePage() {
                   title: t("work.software"),
                   desc: t("work.software.desc"),
                   count: split.software.length,
-                  unit: t("work.count"),
-                  covers: [...split.software.filter((p) => p.featured), ...split.software.filter((p) => !p.featured)],
+                  unit: t("work.count")
                 },
                 {
                   side: "creative" as const,
                   title: t("work.creative"),
                   desc: t("work.creative.desc"),
                   count: split.creative.length,
-                  unit: t("work.pieces"),
-                  covers: [...split.creative.filter(isVerticalProject), ...split.creative.filter((p) => !isVerticalProject(p))],
+                  unit: t("work.pieces")
                 },
               ].filter((p) => p.count > 0)}
             />

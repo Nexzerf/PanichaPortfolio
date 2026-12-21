@@ -18,8 +18,9 @@ export type FeatureItem = {
 const EASE = [0.16, 1, 0.3, 1] as const;
 // Apparent distance from the centre, in card widths, of cards 0–4 steps away.
 const RING = [0, 0.72, 1.0, 1.24, 1.44];
-// Enough cards in the row that a long fling never reaches an end before it settles.
-const MIN_SLOTS = 36;
+// Enough cards in the row that a long fling never reaches an end before it settles,
+// but no more: every card is a 3D layer the phone has to composite.
+const MIN_SLOTS = 15;
 // useLayoutEffect warns during SSR; fall back to useEffect there.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -45,7 +46,7 @@ export function FeatureCarousel({
 }) {
   const n = items.length;
   const loop = n > 1;
-  const copies = loop ? Math.max(5, Math.ceil(MIN_SLOTS / n) | 1) : 1; // odd, so there is a middle copy
+  const copies = loop ? Math.max(3, Math.ceil(MIN_SLOTS / n) | 1) : 1; // odd, so there is a middle copy
   const middle = Math.floor(copies / 2) * n; // first slot of the middle copy
   const slots = Array.from({ length: n * copies }, (_, s) => s);
 
@@ -63,66 +64,98 @@ export function FeatureCarousel({
   const drag = useRef({ id: -1, x: 0, left: 0, moved: false, v: 0, t: 0, lastX: 0 });
   // 0 = cards stacked behind the centre one, 1 = ring fully open (animated on first view).
   const spread = useRef(0);
+  // Slot positions, measured once (and on resize) so a frame never reads layout.
+  const geo = useRef<{ centers: number[]; w: number; gap: number; half: number } | null>(null);
+  const hidden = useRef<boolean[]>([]);
   const [slot, setSlot] = useState(middle); // slot nearest the centre
   const [ready, setReady] = useState(false);
   const reduce = useReducedMotion();
   const active = mod(slot, n); // which project that is
 
-  const layout = useCallback(() => {
+  const measure = useCallback(() => {
     const track = trackRef.current;
-    if (!track) return;
-    const center = track.scrollLeft + track.clientWidth / 2;
-    const open = spread.current;
-    let nearest = activeSlot.current;
-    let nearestDist = Infinity;
-    const [first, second] = slotRefs.current;
-    const slotPx = first && second ? second.offsetLeft - first.offsetLeft : (first?.offsetWidth ?? 1);
-    slotRefs.current.forEach((slotEl, i) => {
-      const card = cardRefs.current[i];
-      if (!slotEl || !card) return;
-      const w = slotEl.offsetWidth;
-      const d = (slotEl.offsetLeft + w / 2 - center) / w; // distance in card widths
-      if (Math.abs(d) < nearestDist) {
-        nearestDist = Math.abs(d);
-        nearest = i;
-      }
-      if (Math.abs(d) > 5.5) {
-        // Far off to the side: skip the maths and keep it out of the paint.
-        if (card.style.visibility !== "hidden") card.style.visibility = "hidden";
-        return;
-      }
-      card.style.visibility = "";
-      const a = Math.min(Math.abs(d), 5);
-      const s = Math.sign(d);
-      // Where each card should appear (in card widths from the centre): side cards
-      // stack ever tighter, like panels running round the inside of a ring.
-      const k = Math.floor(Math.min(a, 4));
-      const t = Math.min(a, 4) - k;
-      const shown = RING[k] + (RING[Math.min(k + 1, 4)] - RING[k]) * t + Math.max(a - 4, 0) * 0.2;
-      const gapW = slotPx / w; // laid-out distance between cards, in card widths
-      const tx = s * (shown * open - a * gapW) * w;
-      const rot = reduce ? 0 : -s * Math.min(a * 60, 62) * open;
-      const z = -Math.min(a, 3) * w * 0.16;
-      const scale = 1 - Math.min(a, 4) * 0.04;
-      card.style.transform = `translate3d(${tx}px,0,${z}px) rotateY(${rot}deg) scale(${scale})`;
-      slotEl.style.zIndex = String(100 - Math.round(a * 10));
-      const fade = Math.max(0, 1 - Math.max(a - 3.6, 0));
-      card.style.opacity = String(a < 0.5 ? fade : fade * open);
-      const shade = shadeRefs.current[i];
-      if (shade) shade.style.opacity = String(Math.min(a * 0.14, 0.45));
-    });
-    if (nearest !== activeSlot.current) {
-      activeSlot.current = nearest;
-      setSlot(nearest);
-    }
-  }, [reduce]);
-
-  const offsetFor = useCallback((s: number) => {
-    const track = trackRef.current;
-    const slotEl = slotRefs.current[Math.max(0, Math.min(slotRefs.current.length - 1, s))];
-    if (!track || !slotEl) return null;
-    return slotEl.offsetLeft + slotEl.offsetWidth / 2 - track.clientWidth / 2;
+    const els = slotRefs.current;
+    if (!track || !els[0]) return null;
+    const w = els[0].offsetWidth || 1;
+    geo.current = {
+      centers: els.map((el) => (el ? el.offsetLeft + el.offsetWidth / 2 : 0)),
+      w,
+      gap: (els[1] ? els[1].offsetLeft - els[0].offsetLeft : w) / w, // distance between cards, in card widths
+      half: track.clientWidth / 2,
+    };
+    return geo.current;
   }, []);
+
+  /**
+   * Places every card for the current scroll position. It reads one number (scrollLeft,
+   * or the value a glide just set) and then only writes styles, so the browser never has
+   * to recalculate layout in the middle of a frame.
+   */
+  const layout = useCallback(
+    (scrollLeft?: number) => {
+      const track = trackRef.current;
+      const g = geo.current ?? measure();
+      if (!track || !g) return;
+      const center = (scrollLeft ?? track.scrollLeft) + g.half;
+      const open = spread.current;
+      let nearest = activeSlot.current;
+      let nearestDist = Infinity;
+      for (let i = 0; i < g.centers.length; i++) {
+        const card = cardRefs.current[i];
+        const slotEl = slotRefs.current[i];
+        if (!card || !slotEl) continue;
+        const d = (g.centers[i] - center) / g.w; // distance in card widths
+        const abs = Math.abs(d);
+        if (abs < nearestDist) {
+          nearestDist = abs;
+          nearest = i;
+        }
+        if (abs > 4.6) {
+          // Off to the side and fully faded: keep it out of the paint, touch it no more.
+          if (!hidden.current[i]) {
+            card.style.visibility = "hidden";
+            hidden.current[i] = true;
+          }
+          continue;
+        }
+        if (hidden.current[i]) {
+          card.style.visibility = "";
+          hidden.current[i] = false;
+        }
+        const a = Math.min(abs, 5);
+        const s = Math.sign(d);
+        // Where each card should appear (in card widths from the centre): side cards
+        // stack ever tighter, like panels running round the inside of a ring.
+        const k = Math.floor(Math.min(a, 4));
+        const t = Math.min(a, 4) - k;
+        const shown = RING[k] + (RING[Math.min(k + 1, 4)] - RING[k]) * t + Math.max(a - 4, 0) * 0.2;
+        const tx = s * (shown * open - a * g.gap) * g.w;
+        const rot = reduce ? 0 : -s * Math.min(a * 60, 62) * open;
+        const z = -Math.min(a, 3) * g.w * 0.16;
+        const scale = 1 - Math.min(a, 4) * 0.04;
+        card.style.transform = `translate3d(${tx.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        slotEl.style.zIndex = String(100 - Math.round(a * 10));
+        const fade = Math.max(0, 1 - Math.max(a - 3.6, 0));
+        card.style.opacity = String(a < 0.5 ? fade : fade * open);
+        const shade = shadeRefs.current[i];
+        if (shade) shade.style.opacity = String(Math.min(a * 0.14, 0.45));
+      }
+      if (nearest !== activeSlot.current) {
+        activeSlot.current = nearest;
+        setSlot(nearest);
+      }
+    },
+    [measure, reduce],
+  );
+
+  const offsetFor = useCallback(
+    (s: number) => {
+      const g = geo.current ?? measure();
+      if (!g) return null;
+      return g.centers[Math.max(0, Math.min(g.centers.length - 1, s))] - g.half;
+    },
+    [measure],
+  );
 
   /** Once the row is at rest, swap to the same project in the middle copy (looks identical). */
   const recenter = useCallback(() => {
@@ -134,13 +167,14 @@ export function FeatureCarousel({
     const to = offsetFor(target);
     if (from === null || to === null) return;
     // Keep any sub-pixel offset so nothing visibly shifts.
-    track.scrollLeft = to + (track.scrollLeft - from);
-    layout();
+    const next = to + (track.scrollLeft - from);
+    track.scrollLeft = next;
+    layout(next);
   }, [layout, loop, middle, n, offsetFor]);
 
   const onScroll = useCallback(() => {
     cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(layout);
+    frame.current = requestAnimationFrame(() => layout());
     clearTimeout(settle.current);
     settle.current = window.setTimeout(recenter, 160);
   }, [layout, recenter]);
@@ -167,7 +201,7 @@ export function FeatureCarousel({
       const dist = to - from;
       if (reduce || Math.abs(dist) < 1) {
         track.scrollLeft = to;
-        layout();
+        layout(to);
         recenter();
         return;
       }
@@ -178,8 +212,9 @@ export function FeatureCarousel({
         const t = Math.min(1, (now - t0) / duration);
         // easeInOutQuart: a gentle start, a long soft landing
         const e = t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
-        track.scrollLeft = from + dist * e;
-        layout();
+        const left = from + dist * e;
+        track.scrollLeft = left;
+        layout(left);
         if (t < 1) {
           anim.current = requestAnimationFrame(tick);
         } else {
@@ -200,7 +235,7 @@ export function FeatureCarousel({
       if (instant) {
         stopGlide();
         trackRef.current!.scrollLeft = target;
-        layout();
+        layout(target);
       } else {
         glideTo(target);
       }
@@ -268,7 +303,15 @@ export function FeatureCarousel({
   }, [layout, reduce]);
 
   useEffect(() => {
-    const onResize = () => goToSlot(activeSlot.current, true);
+    // iOS fires resize whenever the address bar slides during a page scroll; only a
+    // real width change needs the ring rebuilt.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      measure();
+      goToSlot(activeSlot.current, true);
+    };
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
@@ -276,7 +319,7 @@ export function FeatureCarousel({
       cancelAnimationFrame(anim.current);
       clearTimeout(settle.current);
     };
-  }, [goToSlot]);
+  }, [goToSlot, measure]);
 
   // Mouse drag with a little momentum (touch and trackpads already scroll natively).
   const onPointerDown = (e: React.PointerEvent) => {
@@ -360,7 +403,7 @@ export function FeatureCarousel({
       {/* Soft glow under the ring */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-[10%] top-[30%] h-[50%] rounded-full opacity-70 blur-3xl"
+        className="pointer-events-none absolute inset-x-[10%] top-[30%] h-[50%] rounded-full opacity-70"
         style={{ background: "radial-gradient(closest-side, var(--accent-soft), transparent)" }}
       />
       <div
@@ -413,7 +456,7 @@ export function FeatureCarousel({
                 data-cursor={s === slot ? labels.view : undefined}
                 aria-label={item.title}
                 aria-current={s === slot ? "true" : undefined}
-                className="group pointer-events-auto relative block aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-line-strong bg-surface shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] will-change-transform [backface-visibility:hidden] focus-visible:outline-offset-4 md:rounded-[24px]"
+                className="group pointer-events-auto relative block aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-line-strong bg-surface shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] [backface-visibility:hidden] focus-visible:outline-offset-4 md:rounded-[24px]"
               >
                 <Media
                   src={item.image}

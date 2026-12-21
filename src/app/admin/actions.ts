@@ -1,5 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_DATA_TAG } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { cleanPayload, requireOwner, SORTABLE_TABLES, WRITABLE, type SortableTable } from "@/lib/admin";
 import { normalizeImageUrl, slugify } from "@/lib/site";
@@ -10,7 +11,8 @@ export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; 
 
 /** Every successful write refreshes the whole public site so changes show immediately. */
 function refreshSite() {
-  revalidatePath("/", "layout");
+  updateTag(PUBLIC_DATA_TAG); // cached public reads
+  revalidatePath("/", "layout"); // rendered pages
 }
 
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {

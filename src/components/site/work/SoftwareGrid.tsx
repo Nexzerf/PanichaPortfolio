@@ -162,7 +162,7 @@ function SoftwareCard({
       data-cursor={labels.view}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-surface/70 shadow-[var(--shadow-card)] transition-[transform,border-color,box-shadow] duration-500 ease-[var(--ease-out)] will-change-transform [--mx:50%] [--my:0%] hover:border-white/20 hover:shadow-[0_40px_90px_-40px_var(--accent)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-surface/70 shadow-[var(--shadow-card)] transition-[transform,border-color,box-shadow] duration-500 ease-[var(--ease-out)] [--mx:50%] [--my:0%] hover:border-white/20 hover:shadow-[0_40px_90px_-40px_var(--accent)]"
     >
       {/* Light that follows the pointer */}
       <span
@@ -181,7 +181,7 @@ function SoftwareCard({
         />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0b1230] via-transparent to-transparent opacity-80" />
         {p.featured && (
-          <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 font-display text-[11px] tracking-wider text-ink backdrop-blur-sm">
+          <span className="absolute left-4 top-4 rounded-full bg-black/70 px-3 py-1 font-display text-[11px] tracking-wider text-ink">
             ★ {labels.featured}
           </span>
         )}

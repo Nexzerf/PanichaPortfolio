@@ -24,7 +24,7 @@ export function ContactSection({
     <section id="contact" aria-labelledby="contact-title" className="section-y relative overflow-hidden">
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[900px] -translate-x-1/2 rounded-full opacity-60 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[900px] -translate-x-1/2 rounded-full opacity-60"
         style={{ background: "radial-gradient(closest-side, var(--accent-soft), transparent)" }}
       />
       <div className="container-x relative grid gap-16 lg:grid-cols-[1.1fr_1fr] lg:gap-24">

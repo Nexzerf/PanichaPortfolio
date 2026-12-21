@@ -57,18 +57,18 @@ export function WorkWorlds({
       {/* Ambient light of the current world */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-[640px] overflow-hidden">
         <div
-          className={`absolute left-[10%] top-0 h-full w-[80%] rounded-full blur-[120px] transition-opacity duration-1000 ${side === "software" ? "opacity-60" : "opacity-0"}`}
+          className={`absolute left-[10%] top-0 h-full w-[80%] rounded-full transition-opacity duration-1000 ${side === "software" ? "opacity-60" : "opacity-0"}`}
           style={{ background: "radial-gradient(closest-side, color-mix(in oklab, var(--accent) 45%, transparent), transparent)" }}
         />
         <div
-          className={`absolute left-[10%] top-0 h-full w-[80%] rounded-full blur-[120px] transition-opacity duration-1000 ${side === "creative" ? "opacity-60" : "opacity-0"}`}
+          className={`absolute left-[10%] top-0 h-full w-[80%] rounded-full transition-opacity duration-1000 ${side === "creative" ? "opacity-60" : "opacity-0"}`}
           style={{ background: "radial-gradient(closest-side, color-mix(in oklab, var(--creative) 40%, transparent), transparent)" }}
         />
       </div>
 
       {tabs.length > 1 && (
         <div className="container-x relative">
-          <div role="tablist" aria-label={labels.side} className="grid grid-cols-2 gap-2 rounded-[28px] border border-line bg-white/[0.02] p-2 backdrop-blur-sm sm:gap-3">
+          <div role="tablist" aria-label={labels.side} className="grid grid-cols-2 gap-2 rounded-[28px] border border-line bg-white/[0.02] p-2 sm:gap-3">
             {tabs.map((t) => {
               const on = side === t.key;
               return (
@@ -130,10 +130,10 @@ export function WorkWorlds({
             role="tabpanel"
             id={`panel-${side}`}
             aria-labelledby={`tab-${side}`}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40, filter: "blur(10px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -20, filter: "blur(8px)" }}
-            transition={{ duration: 0.55, ease: EASE }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
+            transition={{ duration: 0.45, ease: EASE }}
           >
             {side === "software" ? (
               <div className="container-x">
