@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Reveal, RevealText } from "../motion/Reveal";
-import { Media, NaturalImage } from "./Media";
+import { Media } from "./Media";
+import { ProjectSlider, ViewableImage } from "./ProjectSlider";
 import { asList, paragraphs, pick, pickLang } from "@/lib/i18n/pick";
-import type { Translator } from "@/lib/i18n/dictionary";
+import { imageLabels, type Translator } from "@/lib/i18n/dictionary";
 import { isVideoFile, videoEmbed } from "@/lib/site";
 import { isVerticalVideo, VideoPlayer } from "./VideoPlayer";
 import { CASE_SECTIONS, type Lang, type ProjectWithRelations } from "@/lib/types";
@@ -100,7 +101,11 @@ export function CaseStudy({
         {/* Shown whole at its own proportions: a fixed frame used to crop wide banners on phones. */}
         <Reveal className="overflow-hidden rounded-[24px] border border-line bg-surface">
           {hero ? (
-            <NaturalImage src={hero} alt={title} sizes="(min-width: 1280px) 1200px, 100vw" preload />
+            <ViewableImage
+              image={{ id: "hero", url: hero, alt: title, width: null, height: null }}
+              sizes="(min-width: 1280px) 1200px, 100vw"
+              labels={imageLabels(t)}
+            />
           ) : (
             <div className="relative aspect-[16/9] w-full">
               <Media src={null} alt={title} label={title} sizes="100vw" />
@@ -189,35 +194,25 @@ export function CaseStudy({
         </section>
       )}
 
-      {/* Image gallery: every picture whole, at its own proportions. Landscape shots take the
-          full width; portrait ones pair up on larger screens and stay phone-sized on phones. */}
+      {/* Pictures: a swipeable slider, each one whole; tapping opens it full screen */}
       {images.length > 0 && (
-        <section aria-label={t("project.gallery")} className="container-x pb-24">
-          <div className="grid items-start gap-5 md:grid-cols-2 md:gap-6">
-            {images.map((img, i) => {
-              const ratio = img.width && img.height ? img.width / img.height : 16 / 9;
-              const wide = ratio >= 1.25;
-              const tall = ratio < 0.8;
-              const alt = pick(img, "alt", lang) || `${title} — ${i + 1}`;
-              return (
-                <Reveal
-                  key={img.id}
-                  delay={Math.min((i % 2) * 0.08, 0.16)}
-                  className={`${wide ? "md:col-span-2" : ""} ${tall ? "mx-auto w-full max-w-[22rem] md:max-w-none" : "w-full"}`}
-                >
-                  <div className="overflow-hidden rounded-[20px] border border-line bg-surface">
-                    <NaturalImage
-                      src={img.url}
-                      alt={alt}
-                      width={img.width}
-                      height={img.height}
-                      sizes={wide ? "(min-width: 1280px) 1200px, 100vw" : "(min-width: 768px) 50vw, 100vw"}
-                    />
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
+        <section aria-labelledby="cs-gallery" className="pb-24 pt-10">
+          <Reveal className="container-x">
+            <h2 id="cs-gallery" className="kicker mb-6">{t("project.gallery")}</h2>
+          </Reveal>
+          <Reveal>
+            <ProjectSlider
+              label={t("project.gallery")}
+              labels={imageLabels(t)}
+              images={images.map((img, i) => ({
+                id: img.id,
+                url: img.url,
+                alt: pick(img, "alt", lang) || `${title} — ${i + 1}`,
+                width: img.width,
+                height: img.height,
+              }))}
+            />
+          </Reveal>
         </section>
       )}
 

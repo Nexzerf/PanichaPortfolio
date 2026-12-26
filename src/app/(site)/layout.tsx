@@ -1,11 +1,16 @@
+import type { Viewport } from "next";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { CursorFollower } from "@/components/site/CursorFollower";
+import { PageGuard } from "@/components/site/PageGuard";
 import { IntroProvider } from "@/components/site/IntroLoader";
 import { getProfile, getSiteSettings, getSocialLinks } from "@/lib/data";
 import { getTranslator } from "@/lib/i18n/server";
 import { pick } from "@/lib/i18n/pick";
+
+/** The public site doesn't zoom (pictures have their own full-screen viewer that does); /admin still can. */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false };
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [{ lang, t }, settings, profile, socials] = await Promise.all([
@@ -44,6 +49,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         />
       </IntroProvider>
       <CursorFollower />
+      <PageGuard />
     </MotionProvider>
   );
 }

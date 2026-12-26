@@ -43,13 +43,14 @@ export function ContactSection({
             {email && (
               <a
                 href={`mailto:${email}`}
+                data-copyable
                 className="group inline-flex items-center gap-4 font-display text-[clamp(1.25rem,2.6vw,2rem)] font-light"
               >
                 <span className="link-underline">{email}</span>
                 <span aria-hidden className="text-accent transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
               </a>
             )}
-            {phone && <p className="text-ink-2">{phone}</p>}
+            {phone && <p data-copyable className="text-ink-2">{phone}</p>}
             {socials.length > 0 && (
               <div>
                 <p className="kicker mb-4">{labels.social}</p>

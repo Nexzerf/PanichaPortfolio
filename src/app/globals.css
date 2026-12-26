@@ -111,6 +111,23 @@ body {
   background-color: var(--bg-black);
 }
 
+/* Public pages (class set by PageGuard): no page zoom by touch, no selecting or long-press saving.
+   Fields and [data-copyable] (contact details) stay selectable. */
+html.guarded,
+html.guarded body {
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.guarded img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+html.guarded :is(input, textarea, [data-copyable], [data-copyable] *) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);

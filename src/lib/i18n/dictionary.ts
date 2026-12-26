@@ -71,6 +71,10 @@ export const dictionary = {
   "project.result": { th: "ผลลัพธ์", en: "Result" },
   "project.awards": { th: "รางวัล", en: "Awards" },
   "project.gallery": { th: "แกลเลอรี", en: "Gallery" },
+  "image.view": { th: "ดูรูปเต็ม", en: "View full image" },
+  "image.prev": { th: "รูปก่อนหน้า", en: "Previous image" },
+  "image.next": { th: "รูปถัดไป", en: "Next image" },
+  "image.hint": { th: "แตะสองครั้งหรือถ่างนิ้วเพื่อซูม", en: "Double-tap or pinch to zoom" },
   "project.video": { th: "วิดีโอ / เดโม", en: "Video / Demo" },
   "project.links": { th: "ลิงก์", en: "Links" },
   "project.github": { th: "GitHub", en: "GitHub" },
@@ -140,6 +144,14 @@ export const workLabels = (t: Translator) => ({
   side: t("work.side"),
 });
 export type WorkLabels = ReturnType<typeof workLabels>;
+
+export const imageLabels = (t: Translator) => ({
+  view: t("image.view"),
+  close: t("work.close"),
+  prev: t("image.prev"),
+  next: t("image.next"),
+  hint: t("image.hint"),
+});
 
 export const certificateLabels = (t: Translator) => ({
   view: t("cert.view"),
