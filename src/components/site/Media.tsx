@@ -63,3 +63,50 @@ export function Media({
     />
   );
 }
+
+/**
+ * Image shown whole, at its own proportions (never cropped). With known width/height the
+ * space is reserved up front; without them the box takes the picture's shape once it loads.
+ */
+export function NaturalImage({
+  src,
+  alt,
+  sizes,
+  width,
+  height,
+  preload = false,
+  className = "",
+}: {
+  src: string | null | undefined;
+  alt: string;
+  sizes: string;
+  width?: number | null;
+  height?: number | null;
+  preload?: boolean;
+  className?: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const w = width && height ? width : 1600;
+  const h = width && height ? height : 1000;
+  if (!src || failedSrc === src) {
+    return (
+      <div className={`relative w-full ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
+        <Media src={null} alt={alt} sizes={sizes} />
+      </div>
+    );
+  }
+  const url = normalizeImageUrl(src);
+  return (
+    <Image
+      src={url}
+      alt={alt}
+      width={w}
+      height={h}
+      sizes={sizes}
+      preload={preload}
+      unoptimized={!canOptimizeImage(url)}
+      onError={() => setFailedSrc(src)}
+      className={`block h-auto w-full ${className}`}
+    />
+  );
+}

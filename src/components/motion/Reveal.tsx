@@ -1,6 +1,5 @@
 "use client";
-import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef, useSyncExternalStore } from "react";
+import { m, useReducedMotion } from "motion/react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -68,59 +67,5 @@ export function RevealText({
         </span>
       ))}
     </Tag>
-  );
-}
-
-const finePointer = {
-  subscribe(cb: () => void) {
-    const mq = window.matchMedia("(pointer: fine)");
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
-  },
-  get: () => window.matchMedia("(pointer: fine)").matches,
-  server: () => false,
-};
-
-/**
- * Image reveal: fades and rises in with a gentle scale-down, plus subtle parallax while
- * scrolling on desktop. Only transform and opacity animate, which the GPU handles without
- * repainting; phones skip the parallax so scrolling stays on the compositor.
- */
-export function ImageReveal({
-  children,
-  className,
-  parallax = 40,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  parallax?: number;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const fine = useSyncExternalStore(finePointer.subscribe, finePointer.get, finePointer.server);
-  const still = reduce || !fine;
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], still ? [0, 0] : [-parallax / 2, parallax / 2]);
-  return (
-    <m.div
-      ref={ref}
-      className={`relative overflow-hidden ${className ?? ""}`}
-      initial={{ opacity: 0, y: reduce ? 0 : 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 1.1, ease: EASE }}
-    >
-      <m.div className="absolute inset-[-6%]" style={still ? undefined : { y }}>
-        <m.div
-          className="relative h-full w-full"
-          initial={{ scale: reduce ? 1 : 1.1 }}
-          whileInView={{ scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 1.4, ease: EASE }}
-        >
-          {children}
-        </m.div>
-      </m.div>
-    </m.div>
   );
 }

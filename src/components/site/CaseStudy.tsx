@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ImageReveal, Reveal, RevealText } from "../motion/Reveal";
-import { Media } from "./Media";
+import { Reveal, RevealText } from "../motion/Reveal";
+import { Media, NaturalImage } from "./Media";
 import { asList, paragraphs, pick, pickLang } from "@/lib/i18n/pick";
 import type { Translator } from "@/lib/i18n/dictionary";
 import { isVideoFile, videoEmbed } from "@/lib/site";
@@ -97,9 +97,16 @@ export function CaseStudy({
 
       {/* Hero image */}
       <div className="container-x">
-        <ImageReveal className="aspect-[16/10] w-full rounded-[24px] border border-line bg-surface md:aspect-[16/8]" parallax={60}>
-          <Media src={hero} alt={title} label={title} sizes="(min-width: 1280px) 1200px, 100vw" preload />
-        </ImageReveal>
+        {/* Shown whole at its own proportions: a fixed frame used to crop wide banners on phones. */}
+        <Reveal className="overflow-hidden rounded-[24px] border border-line bg-surface">
+          {hero ? (
+            <NaturalImage src={hero} alt={title} sizes="(min-width: 1280px) 1200px, 100vw" preload />
+          ) : (
+            <div className="relative aspect-[16/9] w-full">
+              <Media src={null} alt={title} label={title} sizes="100vw" />
+            </div>
+          )}
+        </Reveal>
       </div>
 
       {/* Story */}
@@ -182,21 +189,32 @@ export function CaseStudy({
         </section>
       )}
 
-      {/* Image gallery: alternating full / paired rhythm */}
+      {/* Image gallery: every picture whole, at its own proportions. Landscape shots take the
+          full width; portrait ones pair up on larger screens and stay phone-sized on phones. */}
       {images.length > 0 && (
         <section aria-label={t("project.gallery")} className="container-x pb-24">
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid items-start gap-5 md:grid-cols-2 md:gap-6">
             {images.map((img, i) => {
-              const wide = i % 3 === 0;
+              const ratio = img.width && img.height ? img.width / img.height : 16 / 9;
+              const wide = ratio >= 1.25;
+              const tall = ratio < 0.8;
               const alt = pick(img, "alt", lang) || `${title} — ${i + 1}`;
               return (
-                <ImageReveal
+                <Reveal
                   key={img.id}
-                  parallax={20}
-                  className={`${wide ? "md:col-span-2 aspect-[16/9]" : "aspect-[4/5]"} w-full rounded-[20px] border border-line bg-surface`}
+                  delay={Math.min((i % 2) * 0.08, 0.16)}
+                  className={`${wide ? "md:col-span-2" : ""} ${tall ? "mx-auto w-full max-w-[22rem] md:max-w-none" : "w-full"}`}
                 >
-                  <Media src={img.url} alt={alt} sizes={wide ? "(min-width: 1280px) 1200px, 100vw" : "(min-width: 768px) 50vw, 100vw"} />
-                </ImageReveal>
+                  <div className="overflow-hidden rounded-[20px] border border-line bg-surface">
+                    <NaturalImage
+                      src={img.url}
+                      alt={alt}
+                      width={img.width}
+                      height={img.height}
+                      sizes={wide ? "(min-width: 1280px) 1200px, 100vw" : "(min-width: 768px) 50vw, 100vw"}
+                    />
+                  </div>
+                </Reveal>
               );
             })}
           </div>
