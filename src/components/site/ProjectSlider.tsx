@@ -60,7 +60,9 @@ export function ProjectSlider({ images, labels, label }: { images: ViewerImage[]
       <ul
         ref={trackRef}
         onScroll={onScroll}
-        className={`relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [--w:min(100cqw-2*var(--gutter),var(--container)-2*var(--gutter))] [scrollbar-width:none] md:gap-5 [&::-webkit-scrollbar]:hidden ${
+        // overflow-y must be hidden: left to itself it becomes "auto", and on iPhones a fraction of
+        // a pixel too much height is enough for the pictures to bounce up and down inside the row.
+        className={`relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain [--w:min(100cqw-2*var(--gutter),var(--container)-2*var(--gutter))] [scrollbar-width:none] md:gap-5 [&::-webkit-scrollbar]:hidden ${
           mixed ? "[--h:min(74svh,var(--w)*1.2)] md:[--h:min(74svh,var(--w)/var(--base))]" : "[--h:min(74svh,var(--w)/var(--base))]"
         }`}
         style={{ "--base": base } as React.CSSProperties}
@@ -76,7 +78,8 @@ export function ProjectSlider({ images, labels, label }: { images: ViewerImage[]
               onClick={() => setOpen(i)}
               data-cursor={labels.view}
               aria-label={`${labels.view}: ${img.alt}`}
-              className="block w-full cursor-zoom-in overflow-hidden rounded-[18px] border border-line bg-surface md:rounded-[20px]"
+              // The outline is drawn on top (a border would add to the height and overflow the row).
+              className="relative block w-full cursor-zoom-in overflow-hidden rounded-[18px] bg-surface after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-line md:rounded-[20px]"
             >
               <NaturalImage
                 src={img.url}

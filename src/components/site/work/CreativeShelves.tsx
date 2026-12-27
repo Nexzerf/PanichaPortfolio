@@ -152,7 +152,7 @@ function ShelfRow({
       <ul
         ref={trackRef}
         onScroll={update}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 pt-1 [padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scroll-padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scrollbar-width:none] md:gap-4 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 pt-1 [padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scroll-padding-inline:max(var(--gutter),calc((100%-var(--container))/2+var(--gutter)))] [scrollbar-width:none] md:gap-4 [&::-webkit-scrollbar]:hidden"
       >
         {shelf.projects.map((p, i) => (
           <m.li

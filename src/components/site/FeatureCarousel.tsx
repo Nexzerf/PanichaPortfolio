@@ -426,7 +426,7 @@ export function FeatureCarousel({
         onTouchCancel={() => {
           touching.current = false;
         }}
-        className={`relative flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain py-10 [perspective:2000px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:cursor-grab [&::-webkit-scrollbar]:hidden ${
+        className={`relative flex snap-x snap-mandatory gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain py-10 [perspective:2000px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:cursor-grab [&::-webkit-scrollbar]:hidden ${
           ready ? "opacity-100" : "opacity-0"
         } transition-opacity duration-700 [--card:min(80vw,30rem)] [padding-inline:calc(50%-var(--card)/2)] sm:[--card:min(60vw,34rem)] lg:[--card:min(42vw,44rem)]`}
       >
