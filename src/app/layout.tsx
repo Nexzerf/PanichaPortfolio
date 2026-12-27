@@ -1,36 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Kanit, Noto_Sans_Thai } from "next/font/google";
 import { getSiteSettings } from "@/lib/data";
 import { getLang } from "@/lib/i18n/server";
 import { pick } from "@/lib/i18n/pick";
 import { siteUrl } from "@/lib/site";
 import Script from "next/script";
 import { INTRO_SEEN_SCRIPT } from "@/lib/intro";
+import { fontVariables } from "./fonts";
 import "./globals.css";
-
-// Headings: Kanit — compact, modern Thai with a clean geometric Latin.
-const display = Kanit({
-  subsets: ["latin", "thai"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-// Body: Noto Sans Thai — loopless, even spacing, easy to read at small sizes.
-const body = Noto_Sans_Thai({
-  subsets: ["latin", "thai"],
-  weight: ["300", "400", "500"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-  display: "swap",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const [settings, lang] = await Promise.all([getSiteSettings(), getLang()]);
@@ -65,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       // The intro script below may add data-intro-seen before hydration.
       suppressHydrationWarning
       lang={lang}
-      className={`${display.variable} ${body.variable} ${serif.variable}`}
+      className={fontVariables}
       style={{ "--accent": settings.accent_color } as React.CSSProperties}
     >
       <body>

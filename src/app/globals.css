@@ -90,6 +90,9 @@
    Base
    ────────────────────────────────────────────────────────────── */
 html {
+  /* Latin file first, then Thai (see fonts.ts) */
+  --font-display: var(--kanit-latin), var(--kanit-thai);
+  --font-body: var(--noto-latin), var(--noto-thai);
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-h) + 1rem);
   -webkit-text-size-adjust: 100%;
