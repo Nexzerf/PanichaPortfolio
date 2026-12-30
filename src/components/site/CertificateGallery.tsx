@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, m } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Media } from "./Media";
 import { canOptimizeImage, normalizeImageUrl } from "@/lib/site";
@@ -9,85 +9,44 @@ import type { Certificate, Lang } from "@/lib/types";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export type CertificateLabels = { view: string; pdf: string; verify: string; close: string; prev: string; next: string };
+export type CertificateLabels = {
+  view: string;
+  pdf: string;
+  verify: string;
+  close: string;
+  prev: string;
+  next: string;
+  pause: string;
+  play: string;
+  viewAll: string;
+  marquee: string;
+  unit: string;
+  hint: string;
+};
+
+type IndexedCert = { item: Certificate; index: number };
 
 /**
- * Certificates as framed cards (the certificate sits on a dark plate so white paper doesn't glare),
- * laid out in a single swipeable row (native scroll-snap: swipe on phones, trackpad / arrows on desktop)
- * so a long list never makes the page tall. A card opens a large viewer with the full description,
- * PDF and verification links. ← / → / Esc work there.
+ * Certificates as a compact dual-row marquee (rows glide slowly in opposite directions),
+ * keeping vertical height short on phones while showing many certificates at once.
+ * Supports pause/play, hover-to-pause on desktop, a "View all" grid toggle, and a full-screen
+ * viewer with full description, PDF, verification links, keyboard navigation, and mobile swipe.
  */
 export function CertificateGallery({ items, lang, labels }: { items: Certificate[]; lang: Lang; labels: CertificateLabels }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<Element | null>(null);
+  const swipeX = useRef<number | null>(null);
   const isOpen = open !== null;
 
-  // ── Slider state ─────────────────────────────────────────────
-  const trackRef = useRef<HTMLUListElement>(null);
-  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const frame = useRef(0);
-  const [active, setActive] = useState(0); // first fully-visible card
-  const [stops, setStops] = useState(items.length); // how many snap positions the row actually has
-
-  /** Scroll offsets of every card that can sit at the start of the row. */
-  const offsets = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return [] as number[];
-    const max = track.scrollWidth - track.clientWidth;
-    const first = itemRefs.current[0]?.offsetLeft ?? 0;
-    const list: number[] = [];
-    for (const el of itemRefs.current) {
-      if (!el) continue;
-      const o = el.offsetLeft - first;
-      list.push(Math.min(o, max));
-      if (o >= max - 1) break; // the rest can't reach the start; they're all visible at the end
-    }
-    return list;
-  }, []);
-
-  const sync = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const list = offsets();
-    setStops(Math.max(1, list.length));
-    const x = track.scrollLeft;
-    let best = 0;
-    list.forEach((o, i) => {
-      if (Math.abs(o - x) < Math.abs(list[best] - x)) best = i;
-    });
-    setActive(best);
-  }, [offsets]);
-
-  const onScroll = () => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(sync);
-  };
-
-  const go = (i: number) => {
-    const track = trackRef.current;
-    const list = offsets();
-    if (!track || !list.length) return;
-    const target = list[Math.max(0, Math.min(list.length - 1, i))];
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    track.scrollTo({ left: target, behavior: reduce ? "auto" : "smooth" });
-  };
-
-  useEffect(() => {
-    sync();
-    let width = window.innerWidth;
-    const onResize = () => {
-      // iOS fires resize when the address bar slides; only a real width change matters.
-      if (window.innerWidth === width) return;
-      width = window.innerWidth;
-      sync();
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      cancelAnimationFrame(frame.current);
-    };
-  }, [sync, items.length]);
+  const rows = useMemo<IndexedCert[][]>(() => {
+    const indexed = items.map((item, index) => ({ item, index }));
+    if (indexed.length < 4) return [indexed];
+    // Alternate indices so both rows open with the newest / highest-priority certificates.
+    return [indexed.filter((_, i) => i % 2 === 0), indexed.filter((_, i) => i % 2 === 1)];
+  }, [items]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -108,88 +67,141 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
   }, [isOpen, items.length]);
 
   const c = open !== null ? items[open] : null;
-  const arrow =
-    "grid size-11 place-items-center rounded-full border border-line-strong text-ink transition-colors hover:border-ink hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-30";
+  const canMarquee = items.length > 1;
+
+  const renderCard = (entry: IndexedCert, compact: boolean, hiddenFromAT = false) => {
+    const { item, index } = entry;
+    const title = pick(item, "title", lang);
+    const meta = [pick(item, "issuer", lang), item.issued].filter(Boolean).join(" · ");
+    return (
+      <button
+        type="button"
+        tabIndex={hiddenFromAT ? -1 : undefined}
+        onClick={() => setOpen(index)}
+        data-cursor={labels.view}
+        className="group flex h-full w-full flex-col overflow-hidden rounded-[16px] border border-line bg-[#070b1f] text-left transition-[border-color,box-shadow,transform] duration-500 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-accent/60 hover:shadow-[0_0_0_1px_var(--accent),0_20px_40px_-24px_var(--accent)] sm:rounded-[20px]"
+      >
+        <div
+          className={`relative aspect-[1.414/1] overflow-hidden bg-[radial-gradient(80%_80%_at_50%_30%,#16245e,#060a1c)] ${
+            compact ? "p-2.5 sm:p-3.5" : "p-3 sm:p-4"
+          }`}
+        >
+          <div className="relative h-full w-full overflow-hidden rounded-md shadow-[0_14px_34px_-16px_rgb(0_0_0/0.9)]">
+            <Media
+              src={item.image_url}
+              alt={hiddenFromAT ? "" : title}
+              label="✦"
+              sizes={compact ? "(min-width: 1024px) 310px, (min-width: 640px) 260px, 210px" : "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"}
+              className="!object-contain transition-transform duration-[1.2s] ease-[var(--ease-out)] group-hover:scale-[1.04]"
+            />
+          </div>
+        </div>
+        <div className={`flex flex-1 flex-col gap-1 ${compact ? "px-3 py-2.5 sm:px-4 sm:py-3.5" : "p-3 sm:p-4"}`}>
+          {meta && <p className="kicker line-clamp-1 !text-[10px] sm:!text-[11px]">{meta}</p>}
+          <h3
+            lang={pickLang(item, "title", lang)}
+            className="line-clamp-2 font-display text-sm font-medium leading-snug sm:text-base"
+          >
+            {title}
+          </h3>
+        </div>
+      </button>
+    );
+  };
 
   return (
     <>
       <m.div
-        role="region"
-        aria-roledescription="carousel"
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "0px 0px -10% 0px" }}
         transition={{ duration: 0.7, ease: EASE }}
       >
-        {/* Bleeds to the screen edge on phones so the next card peeks in and invites a swipe. */}
-        <ul
-          ref={trackRef}
-          onScroll={onScroll}
-          className="relative -mx-[var(--gutter)] -my-6 flex snap-x snap-mandatory gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[var(--gutter)] py-6 [scroll-padding-inline:var(--gutter)] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
-        >
-          {items.map((item, i) => {
-            const title = pick(item, "title", lang);
-            const meta = [pick(item, "issuer", lang), item.issued].filter(Boolean).join(" · ");
-            return (
-              <li
-                key={item.id}
-                ref={(el) => {
-                  itemRefs.current[i] = el;
-                }}
-                aria-label={`${i + 1} / ${items.length}`}
-                className="w-[82%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
-              >
+        {!canMarquee || showAll ? (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {items.map((item, index) => (
+              <li key={item.id}>{renderCard({ item, index }, false)}</li>
+            ))}
+          </ul>
+        ) : (
+          <div
+            className="cert-marquee -mx-[var(--gutter)] space-y-1.5 sm:mx-0 sm:space-y-2"
+            data-paused={paused || isOpen ? "true" : undefined}
+          >
+            {rows.map((row, rowIdx) => {
+              // Repeat each half enough times so ultrawide monitors never see an empty gap.
+              const repeat = Math.max(1, Math.ceil(8 / row.length));
+              const halfLen = row.length * repeat;
+              const reverse = rowIdx % 2 === 1;
+              const duration = Math.round(halfLen * (reverse ? 6.5 : 5.5));
+              const copies = Array.from({ length: repeat }, (_, r) => r);
+
+              return (
+                <div key={rowIdx} className="cert-marquee-row py-2">
+                  <div
+                    className="cert-marquee-track"
+                    data-reverse={reverse ? "true" : undefined}
+                    style={{ "--marquee-duration": `${duration}s` } as CSSProperties}
+                  >
+                    {[0, 1].map((half) => (
+                      <div
+                        key={half}
+                        aria-hidden={half === 1 || undefined}
+                        className={`flex shrink-0 gap-3.5 pr-3.5 sm:gap-5 sm:pr-5 ${half === 1 ? "cert-marquee-clone" : ""}`}
+                      >
+                        {copies.map((copy) =>
+                          row.map((entry) => {
+                            const isClone = half === 1 || copy > 0;
+                            return (
+                              <div
+                                key={`${half}-${copy}-${entry.item.id}`}
+                                aria-hidden={isClone || undefined}
+                                className={`w-[210px] shrink-0 sm:w-[260px] lg:w-[310px] ${copy > 0 ? "cert-marquee-clone" : ""}`}
+                              >
+                                {renderCard(entry, true, isClone)}
+                              </div>
+                            );
+                          }),
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {canMarquee && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-ink-3 sm:text-sm">
+              <span className="font-display tabular-nums text-accent">
+                {String(items.length).padStart(2, "0")} {labels.unit}
+              </span>
+              <span className="hidden text-ink-3/70 sm:inline">· {labels.hint}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!showAll && (
                 <button
                   type="button"
-                  onClick={() => setOpen(i)}
-                  data-cursor={labels.view}
-                  className="group flex h-full w-full flex-col overflow-hidden rounded-[20px] border border-line bg-[#070b1f] text-left transition-[border-color,box-shadow,transform] duration-500 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-accent/60 hover:shadow-[0_0_0_1px_var(--accent),0_20px_40px_-24px_var(--accent)]"
+                  onClick={() => setPaused((p) => !p)}
+                  aria-pressed={paused}
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-line-strong px-3.5 font-display text-xs text-ink transition-colors hover:border-ink hover:bg-white/[0.06]"
                 >
-                  <div className="relative aspect-[1.414/1] overflow-hidden bg-[radial-gradient(80%_80%_at_50%_30%,#16245e,#060a1c)] p-4">
-                    <div className="relative h-full w-full overflow-hidden rounded-md shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)]">
-                      <Media
-                        src={item.image_url}
-                        alt={title}
-                        label="✦"
-                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
-                        className="!object-contain transition-transform duration-[1.2s] ease-[var(--ease-out)] group-hover:scale-[1.04]"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2 p-5">
-                    {meta && <p className="kicker line-clamp-1">{meta}</p>}
-                    <h3 lang={pickLang(item, "title", lang)} className="line-clamp-2 font-display text-lg font-medium leading-snug">
-                      {title}
-                    </h3>
-                    {pick(item, "description", lang) && (
-                      <p lang={pickLang(item, "description", lang)} className="line-clamp-2 text-sm leading-relaxed text-ink-2">
-                        {pick(item, "description", lang)}
-                      </p>
-                    )}
-                  </div>
+                  <span aria-hidden className="text-[10px]">
+                    {paused ? "▶" : "❚❚"}
+                  </span>
+                  {paused ? labels.play : labels.pause}
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        {stops > 1 && (
-          <div className="mt-6 flex items-center gap-5">
-            <span className="font-display text-sm tabular-nums text-accent" aria-live="polite">
-              {String(active + 1).padStart(2, "0")} / {String(stops).padStart(2, "0")}
-            </span>
-            <div className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-              <div
-                className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-500 ease-[var(--ease-out)]"
-                style={{ width: `${((active + 1) / stops) * 100}%` }}
-              />
-            </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label={labels.prev} className={arrow}>
-                <span aria-hidden>←</span>
-              </button>
-              <button type="button" onClick={() => go(active + 1)} disabled={active >= stops - 1} aria-label={labels.next} className={arrow}>
-                <span aria-hidden>→</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowAll((s) => !s)}
+                aria-expanded={showAll}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-line-strong px-3.5 font-display text-xs text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                {showAll ? labels.marquee : labels.viewAll}
               </button>
             </div>
           </div>
@@ -208,6 +220,16 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(null)}
+            onTouchStart={(e) => {
+              swipeX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (swipeX.current === null || items.length <= 1) return;
+              const dx = (e.changedTouches[0]?.clientX ?? swipeX.current) - swipeX.current;
+              swipeX.current = null;
+              if (dx < -48) setOpen((open + 1) % items.length);
+              else if (dx > 48) setOpen((open - 1 + items.length) % items.length);
+            }}
           >
             <button
               ref={closeRef}
@@ -292,6 +314,26 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
                       <a href={c.credential_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 font-display text-sm leading-none hover:border-ink">
                         {labels.verify} ↗
                       </a>
+                    )}
+                    {items.length > 1 && (
+                      <div className="flex items-center gap-2 md:hidden">
+                        <button
+                          type="button"
+                          aria-label={labels.prev}
+                          onClick={() => setOpen((open - 1 + items.length) % items.length)}
+                          className="grid size-10 place-items-center rounded-full border border-line-strong text-sm hover:border-accent"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={labels.next}
+                          onClick={() => setOpen((open + 1) % items.length)}
+                          className="grid size-10 place-items-center rounded-full border border-line-strong text-sm hover:border-accent"
+                        >
+                          →
+                        </button>
+                      </div>
                     )}
                     <span className="font-display text-xs tabular-nums text-ink-3">
                       {open + 1} / {items.length}

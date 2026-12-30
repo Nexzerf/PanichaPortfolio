@@ -32,6 +32,12 @@ export const dictionary = {
   "cert.view": { th: "ดู", en: "View" },
   "cert.pdf": { th: "เปิดไฟล์ PDF", en: "Open PDF" },
   "cert.verify": { th: "ตรวจสอบ", en: "Verify" },
+  "cert.pause": { th: "หยุด", en: "Pause" },
+  "cert.play": { th: "เล่นต่อ", en: "Play" },
+  "cert.viewAll": { th: "ดูทั้งหมด", en: "View all" },
+  "cert.marquee": { th: "แบบแถบไหล", en: "Marquee" },
+  "cert.unit": { th: "ใบ", en: "certificates" },
+  "cert.hint": { th: "แตะการ์ดเพื่อดูขนาดใหญ่", en: "Tap any card to inspect" },
   "section.contact": { th: "มาทำงานด้วยกัน", en: "Let’s work together." },
   "section.interests": { th: "ความสนใจ", en: "Interests" },
 
@@ -160,4 +166,10 @@ export const certificateLabels = (t: Translator) => ({
   close: t("work.close"),
   prev: t("work.prev"),
   next: t("work.next"),
+  pause: t("cert.pause"),
+  play: t("cert.play"),
+  viewAll: t("cert.viewAll"),
+  marquee: t("cert.marquee"),
+  unit: t("cert.unit"),
+  hint: t("cert.hint"),
 });

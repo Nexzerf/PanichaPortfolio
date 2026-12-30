@@ -288,6 +288,40 @@ html.custom-cursor :is(input:not([type="checkbox"], [type="radio"], [type="butto
   cursor: text !important;
 }
 
+/* Certificate dual-row marquee */
+@keyframes cert-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.cert-marquee-row {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+.cert-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: cert-marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.cert-marquee-track[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cert-marquee-row:hover .cert-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+.cert-marquee[data-paused="true"] .cert-marquee-track,
+.cert-marquee-row:focus-within .cert-marquee-track {
+  animation-play-state: paused;
+}
+
 /* Reduced motion: keep layout, drop movement */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -297,5 +331,20 @@ html.custom-cursor :is(input:not([type="checkbox"], [type="radio"], [type="butto
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .cert-marquee-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cert-marquee-row::-webkit-scrollbar {
+    display: none;
+  }
+  .cert-marquee-track {
+    animation: none !important;
+  }
+  .cert-marquee-clone {
+    display: none;
   }
 }
