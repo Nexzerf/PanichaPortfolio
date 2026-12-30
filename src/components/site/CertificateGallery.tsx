@@ -50,7 +50,10 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
 
   useEffect(() => {
     if (!isOpen) return;
-    returnFocus.current = document.activeElement;
+    const prev = document.activeElement as HTMLElement | null;
+    // Only restore focus on close for keyboard navigation; pointer/touch clicks would
+    // otherwise leave focus inside the marquee row after closing the viewer.
+    returnFocus.current = prev?.matches?.(":focus-visible") ? prev : null;
     closeRef.current?.focus();
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
@@ -62,7 +65,7 @@ export function CertificateGallery({ items, lang, labels }: { items: Certificate
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
-      (returnFocus.current as HTMLElement | null)?.focus?.();
+      (returnFocus.current as HTMLElement | null)?.focus?.({ preventScroll: true });
     };
   }, [isOpen, items.length]);
 

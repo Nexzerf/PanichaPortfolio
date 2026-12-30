@@ -318,7 +318,7 @@ html.custom-cursor :is(input:not([type="checkbox"], [type="radio"], [type="butto
 }
 
 .cert-marquee[data-paused="true"] .cert-marquee-track,
-.cert-marquee-row:focus-within .cert-marquee-track {
+.cert-marquee-row:has(:focus-visible) .cert-marquee-track {
   animation-play-state: paused;
 }
 
